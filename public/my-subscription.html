@@ -112,7 +112,7 @@ function render(){
 async function load(){
   if(!currentUser){ render(); return; }
   try{
-    let res = await fetch('/api/my-subscription/' + currentUser.mobile);
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/my-subscription/' + currentUser.mobile);
     let result = await res.json();
     subs = result.subscriptions || [];
   }catch(e){
@@ -129,7 +129,7 @@ async function togglePause(id){
   let newStatus = String(sub.status).toUpperCase() === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
 
   try{
-    let res = await fetch('/api/subscription/id/' + id + '/status', {
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/subscription/id/' + id + '/status', {
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({status:newStatus})
@@ -152,7 +152,7 @@ async function togglePause(id){
 
 async function cancelSub(id){
   if(!confirm('Do you want to cancel this subscription?')) return;
-  let res = await fetch('/api/subscription/id/' + id + '/status', {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/subscription/id/' + id + '/status', {
     method:'PUT',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({status:'CANCELLED'})
@@ -164,7 +164,7 @@ async function cancelSub(id){
 
 async function extra(id){
   let sub = subs.find(s => s.id == id);
-  let res = await fetch('/api/subscription/id/' + id + '/extra', {method:'POST'});
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/subscription/id/' + id + '/extra', {method:'POST'});
   let result = await res.json();
   if(result.success){
     alert('Extra 1 pouch added for tomorrow! Total tomorrow: ' + (sub.qty + result.subscription.extraTomorrow) + ' Pouches');

@@ -100,7 +100,7 @@ async function load(){
   showUser(currentUser);
 
   try{
-    let res = await fetch('/api/profile/' + currentUser.mobile);
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/profile/' + currentUser.mobile);
     let result = await res.json();
     if(result.success){
       currentUser = result.user;
@@ -124,7 +124,7 @@ async function saveProfile(){
   btn.innerText = 'Saving...';
 
   try{
-    let res = await fetch('/api/profile/' + currentUser.mobile, {
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/profile/' + currentUser.mobile, {
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({name, address})

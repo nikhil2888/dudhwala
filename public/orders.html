@@ -166,13 +166,13 @@ async function load(){
   }
 
   try{
-    let subRes = await fetch('/api/my-subscription/' + currentUser.mobile);
+    let subRes = await fetch('https://dudhwala-0cw2.onrender.com/api/my-subscription/' + currentUser.mobile);
     let subs = (await subRes.json()).subscriptions || [];
 
-    let delRes = await fetch('/api/deliveries/' + currentUser.mobile);
+    let delRes = await fetch('https://dudhwala-0cw2.onrender.com/api/deliveries/' + currentUser.mobile);
     let allDeliveries = (await delRes.json()).deliveries || [];
 
-    let orderRes = await fetch('/api/orders/' + currentUser.mobile);
+    let orderRes = await fetch('https://dudhwala-0cw2.onrender.com/api/orders/' + currentUser.mobile);
     let orders = (await orderRes.json()).orders || [];
 
     let html = '';

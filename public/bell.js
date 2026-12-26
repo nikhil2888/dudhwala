@@ -34,7 +34,7 @@
 
     async function loadNotifications(){
     try{
-      let delRes = await fetch('/api/deliveries/' + currentUser.mobile);
+      let delRes = await fetch('https://dudhwala-0cw2.onrender.com/api/deliveries/' + currentUser.mobile);
       let deliveries = (await delRes.json()).deliveries || [];
 
       notifications = deliveries

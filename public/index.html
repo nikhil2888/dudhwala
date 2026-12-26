@@ -96,7 +96,7 @@ let qty = 1, selectedMilk = 'Cow Milk';
 
 async function loadPrices(){
   try{
-    let res = await fetch('/api/products');
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/products');
     let products = (await res.json()).products || [];
     let cow = products.find(p => p.id === 1);
     let buffalo = products.find(p => p.id === 2);
@@ -188,7 +188,7 @@ async function subscribe(){
     status: 'ACTIVE'
   };
   try{
-    await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    await fetch('https://dudhwala-0cw2.onrender.com/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   }catch(e){}
   localStorage.setItem('mySub', JSON.stringify(data));
   alert('Subscription successful!');

@@ -103,7 +103,7 @@
 
 async function loadProducts(){
   try{
-    let res = await fetch('/api/products');
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/products');
     products = (await res.json()).products || [];
   }catch(e){
     products = [
@@ -165,7 +165,7 @@ loadProducts();
             updateCartCount();
             if(currentUser){
               try{
-                await fetch('/api/cart/' + currentUser.mobile, {
+                await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile, {
                   method:'PUT',
                   headers:{'Content-Type':'application/json'},
                   body: JSON.stringify({cart})
@@ -179,7 +179,7 @@ loadProducts();
           async function loadCartFromServer(){
             if(!currentUser) return;
             try{
-              let res = await fetch('/api/cart/' + currentUser.mobile);
+              let res = await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile);
               let result = await res.json();
               cart = result.cart || {};
         

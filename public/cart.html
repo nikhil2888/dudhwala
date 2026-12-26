@@ -58,7 +58,7 @@ let cart = {};
 async function loadCart(){
   if(currentUser){
     try{
-      let res = await fetch('/api/cart/' + currentUser.mobile);
+      let res = await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile);
       let result = await res.json();
       cart = result.cart || {};
       // Guest astana add kelela cart asel tar to pan ghe
@@ -79,7 +79,7 @@ async function loadCart(){
 
 async function saveCart(){
   if(currentUser){
-    await fetch('/api/cart/' + currentUser.mobile, {
+    await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile, {
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({cart})
@@ -140,7 +140,7 @@ async function order(){
   });
   let total = items.reduce((sum,i) => sum + i.total, 0);
 
-  let res = await fetch('/api/order', {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/order', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({

@@ -366,7 +366,7 @@ function render(){
 
 async function loadPrices(){
   try{
-    let res = await fetch('/api/products');
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/products');
     let products = (await res.json()).products || [];
     document.getElementById('list').innerHTML = products.map(p => `
       <div class="card">
@@ -394,7 +394,7 @@ async function loadPrices(){
 async function savePrice(id){
   let price = document.getElementById('price-' + id).value;
   if(!price || price <= 0){ alert('Barobar price tak'); return; }
-  let res = await fetch('/api/admin/products/' + id, {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/products/' + id, {
     method:'PUT',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({price: Number(price)})
@@ -405,7 +405,7 @@ async function savePrice(id){
 
 async function markDelivery(id, status){
   let s = data.subscriptions.find(x => x.id === id);
-  let res = await fetch('/api/admin/delivery', {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/delivery', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({
@@ -423,7 +423,7 @@ async function clickDate(dateStr){
   if(choice === null) return;
 
   if(choice === '3'){
-    let res = await fetch('/api/admin/delivery/' + s.mobile + '/' + dateStr, {method:'DELETE'});
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/delivery/' + s.mobile + '/' + dateStr, {method:'DELETE'});
     alert((await res.json()).message);
     load();
     return;
@@ -432,7 +432,7 @@ async function clickDate(dateStr){
   let status = choice === '1' ? 'DELIVERED' : choice === '2' ? 'NOT_DELIVERED' : null;
   if(!status){ alert('1, 2 kiwa 3 tak'); return; }
 
-  let res = await fetch('/api/admin/delivery', {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/delivery', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({subId:s.id, mobile:s.mobile, name:s.name, milk:s.milk, qty:s.qty, date:dateStr, status})
@@ -450,7 +450,7 @@ async function editSub(id){
   let total = prompt('Monthly Bill (₹900):', s.total); if(total === null) return;
   let extra = prompt('Extra Tomorrow (0,1,2):', s.extraTomorrow || 0); if(extra === null) return;
 
-  let res = await fetch('/api/admin/subscription/id/' + id, {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/subscription/id/' + id, {
     method:'PUT',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({milk, qty:parseInt(qty), plan, time, total, extraTomorrow:parseInt(extra)})
@@ -461,7 +461,7 @@ async function editSub(id){
 
 async function changeStatus(id, status){
   if(status === 'CANCELLED' && !confirm('Cancel this subscription?')) return;
-  await fetch('/api/subscription/id/' + id + '/status', {
+  await fetch('https://dudhwala-0cw2.onrender.com/api/subscription/id/' + id + '/status', {
     method:'PUT', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({status})
   });
@@ -470,20 +470,20 @@ async function changeStatus(id, status){
 
 async function deleteSub(id){
   if(!confirm('Delete this subscription permanently?')) return;
-  let res = await fetch('/api/admin/subscription/id/' + id, {method:'DELETE'});
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/subscription/id/' + id, {method:'DELETE'});
   alert((await res.json()).message);
   load();
 }
 
 async function deleteUser(mobile, name){
   if(!confirm('Delete customer ' + name + '? His subscriptions will also be deleted.')) return;
-  let res = await fetch('/api/admin/user/' + mobile, {method:'DELETE'});
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/user/' + mobile, {method:'DELETE'});
   alert((await res.json()).message);
   load();
 }
 
 async function changeOrder(id, status){
-  let res = await fetch('/api/admin/order/' + id, {
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/order/' + id, {
     method:'PUT', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({status})
   });
@@ -493,14 +493,14 @@ async function changeOrder(id, status){
 
 async function deleteOrder(id){
   if(!confirm('Delete this order permanently?')) return;
-  let res = await fetch('/api/admin/order/' + id, {method:'DELETE'});
+  let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/order/' + id, {method:'DELETE'});
   alert((await res.json()).message);
   load();
 }
 
 async function load(){
   try{
-    let res = await fetch('/api/admin/stats');
+    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/admin/stats');
     data = await res.json();
     if(!data.deliveries) data.deliveries = [];
     document.getElementById('totalUsers').innerText = data.totalUsers;

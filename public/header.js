@@ -82,7 +82,7 @@
   async function loadNotifications(){
     if(!currentUser) return;
     try{
-      let res = await fetch('/api/deliveries/' + currentUser.mobile);
+      let res = await fetch('https://dudhwala-0cw2.onrender.com/api/deliveries/' + currentUser.mobile);
       let deliveries = (await res.json()).deliveries || [];
       notifications = deliveries.map(d => ({
         id:'del-' + d.date + '-' + d.status + '-' + (d.subId || ''),

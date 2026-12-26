@@ -16,10 +16,7 @@ body{background:#dfe8df;padding-bottom:80px}
 .detail{margin-top:15px;line-height:28px;color:#444}
 .btn-row{display:flex;gap:10px;margin-top:15px}
 .btn{flex:1;padding:13px;border:none;border-radius:12px;font-weight:700;cursor:pointer}
-.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee;z-index:10}
-.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
-.bottom .active{color:#1a7a3a;font-weight:800}
-.bottom span{font-size:20px;display:block}
+
 @media(max-width:430px){body{background:#f6f9f6}.app{box-shadow:none}}
 </style>
 </head>
@@ -72,7 +69,7 @@ function render(){
   }
 
   document.getElementById('subList').innerHTML = subs.map(sub => {
-    let paused = sub.status === 'PAUSED';
+    let paused = String(sub.status).toUpperCase() === 'PAUSED';
     return `<div class="card">
       <div style="display:flex;justify-content:space-between">
         <h3>🥛 ${sub.milk}</h3>
@@ -88,10 +85,9 @@ function render(){
         ${sub.extraTomorrow ? '<br><b>Extra Tomorrow:</b> +' + sub.extraTomorrow + ' Pouch' : ''}
       </div>
       <div class="btn-row">
-        <button class="btn" style="background:${paused?'#1a7a3a':'#fff3e0'};color:${paused?'#fff':'#e65100'}" onclick="togglePause(${sub.id})">${paused?'▶️ Resume':'⏸️ Pause'}</button>
-        <button class="btn" style="background:#fff;color:#d32f2f;border:1px solid #ffcdd2" onclick="cancelSub(${sub.id})">Cancel</button>
-      </div>
-      <button class="btn" style="width:100%;margin-top:10px;background:#f5a623" onclick="extra(${sub.id})">+ Add Extra 1 Pouch Tomorrow</button>
+        <button class="btn" style="background:${paused?'#1a7a3a':'#fff3e0'};color:${paused?'#fff':'#e65100'}" onclick="togglePause('${sub.id}')">${paused?'▶️ Resume':'⏸️ Pause'}</button>
+        </div>
+      <button class="btn" style="width:100%;margin-top:10px;background:#f5a623" onclick="extra('${sub.id}')">+ Add Extra 1 Pouch Tomorrow</button>
     </div>`;
   }).join('');
 }
@@ -110,19 +106,30 @@ async function load(){
 }
 
 async function togglePause(id){
-  let sub = subs.find(s => s.id === id);
-  let newStatus = sub.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
-  let res = await fetch('/api/subscription/id/' + id + '/status', {
-    method:'PUT',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({status:newStatus})
-  });
-  let result = await res.json();
-  if(result.success){
-    alert(newStatus === 'PAUSED' ? 'Delivery paused' : 'Delivery resumed');
-    load();
-  } else {
-    alert(result.message);
+  let sub = subs.find(s => s.id == id);
+  if(!sub){ alert('Subscription sapadla nahi'); return; }
+
+  let newStatus = String(sub.status).toUpperCase() === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+
+  try{
+    let res = await fetch('/api/subscription/id/' + id + '/status', {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({status:newStatus})
+    });
+    let result = await res.json();
+    console.log(result);
+
+    if(result.success){
+      sub.status = newStatus;
+      render();
+      alert(newStatus === 'PAUSED' ? 'Delivery paused' : 'Delivery resumed');
+      load();
+    } else {
+      alert(result.message || 'Status change zala nahi');
+    }
+  }catch(e){
+    alert('Server band ahe. node server.js chalu kar');
   }
 }
 
@@ -139,7 +146,7 @@ async function cancelSub(id){
 }
 
 async function extra(id){
-  let sub = subs.find(s => s.id === id);
+  let sub = subs.find(s => s.id == id);
   let res = await fetch('/api/subscription/id/' + id + '/extra', {method:'POST'});
   let result = await res.json();
   if(result.success){

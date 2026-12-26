@@ -19,10 +19,13 @@
    <div id="header"></div>
 
 
-    <div class="greet">
+    <div class="greet" style="display:flex;align-items:center;gap:14px">
+    <div id="profilePic" onclick="location.href='profile.html'">👤</div>
+    <div>
         <h2 id="greetName">Hello, Guest 👋</h2>
         <p>Fresh milk delivered by 6 AM every morning</p>
     </div>
+</div>
 
     <div class="banner" onclick="goSubscribe()">
         <div>
@@ -76,9 +79,17 @@
             }
           }
         
-          if(currentUser && currentUser.name){
-            document.getElementById('greetName').innerText = 'Hello, ' + currentUser.name + ' 👋';
-          }
+         if(currentUser && currentUser.name){
+  document.getElementById('greetName').innerText = 'Hello, ' + currentUser.name + ' 👋';
+
+  let pic = currentUser.photo || currentUser.profilePic || currentUser.image;
+  let picEl = document.getElementById('profilePic');
+  if(pic){
+    picEl.innerHTML = `<img src="${pic}">`;
+  } else {
+    picEl.innerText = currentUser.name.trim().charAt(0).toUpperCase();
+  }
+}
         
    let products = [];
 

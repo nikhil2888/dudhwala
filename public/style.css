@@ -181,3 +181,16 @@ select,input,textarea{padding:12px;margin-top:10px;border:1px solid #ddd;border-
 }
 #profilePic img{width:100%;height:100%;object-fit:cover}
 #profilePic:active{transform:scale(.94)}
+.bottom span{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:26px;
+}
+.bottom svg{
+  width:24px;
+  height:24px;
+}
+.bottom .active svg{
+  stroke-width:2.2;
+}

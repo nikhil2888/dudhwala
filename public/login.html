@@ -87,10 +87,10 @@ async function submitForm(){
       let address = document.getElementById('address').value.trim();
       if(!name){ alert('Please enter your name'); btn.disabled=false; showTab('signup'); return; }
       if(!address){ alert('Please enter your address'); btn.disabled=false; showTab('signup'); return; }
-      url = '/api/signup';
+      url = 'https://dudhwala-0cw2.onrender.com/api/signup';
       body = {name, mobile, password, address};
     } else {
-      url = '/api/login';
+      url = 'https://dudhwala-0cw2.onrender.com/api/login';
       body = {mobile, password};
     }
 

@@ -29,6 +29,11 @@ jobs:
           ls www/
           cp www/home.html www/index.html
           npx cap init DudhWala com.dudhwala.app --web-dir=www
+
+      - name: Generate Icons
+        run: |
+          npm install @capacitor/assets
+          npx @capacitor/assets generate --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
       - name: Add Android
         run: |
           npx cap add android

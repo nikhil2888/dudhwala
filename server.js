@@ -23,6 +23,8 @@ function readDB(){
   if(!db.carts) db.carts = {};
   if(!db.orders) db.orders = [];
   if(!db.deliveries) db.deliveries = [];
+  // Junya subscription la id nasel tar de
+  db.subscriptions.forEach((s, i) => { if(!s.id) s.id = Date.now() + i; });
   if(!db.products || !db.products.length){
     db.products = [
       {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg', cat:'cow'},
@@ -104,18 +106,17 @@ app.put('/api/profile/:mobile', (req, res) => {
   res.json({success:true, message:'Profile saved successfully!', user:{name:user.name, mobile:user.mobile, address:user.address}});
 });
 
-// ---------- SUBSCRIPTION ----------
+// ---------- SUBSCRIPTION (Multiple) ----------
 app.post('/api/subscribe', (req, res) => {
   let db = readDB();
   let sub = {
     ...req.body,
+    id: Date.now(),
     startDate: new Date().toISOString(),
     status: 'ACTIVE',
     extraTomorrow: 0
   };
-  let index = db.subscriptions.findIndex(s => s.mobile === sub.mobile);
-  if(index >= 0) db.subscriptions[index] = sub;
-  else db.subscriptions.push(sub);
+  db.subscriptions.push(sub);
   writeDB(db);
   console.log('Subscription:', sub);
   res.json({success:true, message:'Subscription Saved!', subscription:sub});
@@ -127,10 +128,34 @@ app.get('/api/subscriptions', (req, res) => {
 
 app.get('/api/my-subscription/:mobile', (req, res) => {
   let db = readDB();
-  let sub = db.subscriptions.find(s => s.mobile === req.params.mobile);
-  res.json({success: !!sub, subscription: sub || null});
+  let subs = db.subscriptions.filter(s => s.mobile === req.params.mobile);
+  res.json({success: subs.length > 0, subscription: subs[0] || null, subscriptions: subs});
 });
 
+app.put('/api/subscription/id/:id/status', (req, res) => {
+  let db = readDB();
+  if(req.body.status === 'CANCELLED'){
+    db.subscriptions = db.subscriptions.filter(s => s.id != req.params.id);
+    writeDB(db);
+    return res.json({success:true, message:'Subscription cancelled'});
+  }
+  let sub = db.subscriptions.find(s => s.id == req.params.id);
+  if(!sub) return res.json({success:false, message:'Subscription not found'});
+  sub.status = req.body.status;
+  writeDB(db);
+  res.json({success:true, message:'Status updated', subscription:sub});
+});
+
+app.post('/api/subscription/id/:id/extra', (req, res) => {
+  let db = readDB();
+  let sub = db.subscriptions.find(s => s.id == req.params.id);
+  if(!sub) return res.json({success:false, message:'Subscription not found'});
+  sub.extraTomorrow = (sub.extraTomorrow || 0) + 1;
+  writeDB(db);
+  res.json({success:true, message:'Extra pouch added', subscription:sub});
+});
+
+// Juna route - admin sathi thevla
 app.put('/api/subscription/:mobile/status', (req, res) => {
   let db = readDB();
   if(req.body.status === 'CANCELLED'){
@@ -206,6 +231,22 @@ app.get('/api/admin/stats', (req, res) => {
 });
 
 // ---------- ADMIN FULL ACCESS ----------
+app.put('/api/admin/subscription/id/:id', (req, res) => {
+  let db = readDB();
+  let s = db.subscriptions.find(x => x.id == req.params.id);
+  if(!s) return res.json({success:false, message:'Subscription not found'});
+  Object.assign(s, req.body);
+  writeDB(db);
+  res.json({success:true, message:'Subscription updated!', subscription:s});
+});
+
+app.delete('/api/admin/subscription/id/:id', (req, res) => {
+  let db = readDB();
+  db.subscriptions = db.subscriptions.filter(x => x.id != req.params.id);
+  writeDB(db);
+  res.json({success:true, message:'Subscription deleted!'});
+});
+
 app.put('/api/admin/subscription/:mobile', (req, res) => {
   let db = readDB();
   let s = db.subscriptions.find(x => x.mobile === req.params.mobile);
@@ -250,8 +291,9 @@ app.delete('/api/admin/order/:id', (req, res) => {
 // ---------- DELIVERY (Admin marks) ----------
 app.post('/api/admin/delivery', (req, res) => {
   let db = readDB();
-  let {mobile, date, status} = req.body;
-  let existing = db.deliveries.find(d => d.mobile === mobile && d.date === date);
+  let {mobile, date, status, subId} = req.body;
+  let existing = db.deliveries.find(d =>
+    d.date === date && (subId ? d.subId == subId : d.mobile === mobile));
   if(existing){
     existing.status = status;
     existing.qty = req.body.qty;

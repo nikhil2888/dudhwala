@@ -69,6 +69,7 @@ input{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bo
 <script>
 let data = {users:[], subscriptions:[], orders:[], deliveries:[]};
 let currentTab = 'today';
+let viewId = null;
 let viewMobile = '';
 let calDate = new Date();
 
@@ -94,15 +95,24 @@ function isDeliveryToday(s){
 
 function showTab(btn, tab){
   currentTab = tab;
+  viewId = null;
   viewMobile = '';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   render();
 }
 
+function viewSub(id){
+  viewId = id;
+  viewMobile = '';
+  calDate = new Date();
+  render();
+  window.scrollTo(0,0);
+}
+
 function viewUser(mobile){
   viewMobile = mobile;
-  calDate = new Date();
+  viewId = null;
   render();
   window.scrollTo(0,0);
 }
@@ -110,6 +120,10 @@ function viewUser(mobile){
 function changeCalMonth(n){
   calDate.setMonth(calDate.getMonth() + n);
   render();
+}
+
+function subDeliveries(s){
+  return data.deliveries.filter(d => d.subId ? d.subId == s.id : d.mobile === s.mobile);
 }
 
 function subCard(s, showButtons){
@@ -124,25 +138,26 @@ function subCard(s, showButtons){
     <div class="row"><span>Address</span><b>${s.address}</b></div>
     <div class="row"><span>Monthly Bill</span><b style="color:#1a7a3a">${s.total}</b></div>
     ${s.extraTomorrow ? `<div class="row"><span>Extra Tomorrow</span><b style="color:#e65100">+${s.extraTomorrow} Pouch</b></div>` : ''}
-    <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewUser('${s.mobile}')">👁️ View</button>
+    <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewSub(${s.id})">👁️ View</button>
     ${showButtons ? `
-      <button class="small-btn" style="background:#e3f2fd;color:#1565c0" onclick="editSub('${s.mobile}')">✏️ Edit</button>
-      <button class="small-btn" style="background:#fff3e0;color:#e65100" onclick="changeStatus('${s.mobile}','${s.status==='ACTIVE'?'PAUSED':'ACTIVE'}')">${s.status==='ACTIVE'?'⏸️ Pause':'▶️ Resume'}</button>
-      <button class="small-btn" style="background:#ffebee;color:#d32f2f" onclick="changeStatus('${s.mobile}','CANCELLED')">Cancel</button>
-      <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteSub('${s.mobile}')">🗑️ Delete</button>
+      <button class="small-btn" style="background:#e3f2fd;color:#1565c0" onclick="editSub(${s.id})">✏️ Edit</button>
+      <button class="small-btn" style="background:#fff3e0;color:#e65100" onclick="changeStatus(${s.id},'${s.status==='ACTIVE'?'PAUSED':'ACTIVE'}')">${s.status==='ACTIVE'?'⏸️ Pause':'▶️ Resume'}</button>
+      <button class="small-btn" style="background:#ffebee;color:#d32f2f" onclick="changeStatus(${s.id},'CANCELLED')">Cancel</button>
+      <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteSub(${s.id})">🗑️ Delete</button>
       <a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a>
     ` : ''}
   </div>`;
 }
 
 function renderView(s){
+  let deliveries = subDeliveries(s);
   let year = calDate.getFullYear(), month = calDate.getMonth();
   let monthName = calDate.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
   let start = s.startDate ? new Date(s.startDate) : new Date();
   start.setHours(0,0,0,0);
   let today = new Date(); today.setHours(0,0,0,0);
   let todayStr = localDateStr(today);
-  let todayRecord = data.deliveries.find(d => d.mobile === s.mobile && d.date === todayStr);
+  let todayRecord = deliveries.find(d => d.date === todayStr);
 
   let firstDay = new Date(year, month, 1).getDay();
   let totalDays = new Date(year, month+1, 0).getDate();
@@ -152,7 +167,7 @@ function renderView(s){
   for(let day=1; day<=totalDays; day++){
     let date = new Date(year, month, day);
     let dateStr = localDateStr(date);
-    let record = data.deliveries.find(d => d.mobile === s.mobile && d.date === dateStr);
+    let record = deliveries.find(d => d.date === dateStr);
     let diff = Math.floor((date - start) / 86400000);
     let isDelivery = diff >= 0 && (
       s.plan === 'daily' ||
@@ -175,11 +190,11 @@ function renderView(s){
     cells += `<div class="cal-cell ${cls}${todayCls}" onclick="clickDate('${dateStr}')">${day}<small>${icon}</small></div>`;
   }
 
-  let deliveredCount = data.deliveries.filter(d => d.mobile===s.mobile && d.status==='DELIVERED').length;
-  let notCount = data.deliveries.filter(d => d.mobile===s.mobile && d.status==='NOT_DELIVERED').length;
+  let deliveredCount = deliveries.filter(d => d.status==='DELIVERED').length;
+  let notCount = deliveries.filter(d => d.status==='NOT_DELIVERED').length;
 
   return `
-  <button class="small-btn" style="background:#fff;border:1px solid #ddd;margin:0 0 14px" onclick="viewMobile='';render()">← Back</button>
+  <button class="small-btn" style="background:#fff;border:1px solid #ddd;margin:0 0 14px" onclick="viewId=null;render()">← Back</button>
   <div class="card">
     <div style="display:flex;justify-content:space-between">
       <b style="font-size:18px">👤 ${s.name}</b>
@@ -199,8 +214,8 @@ function renderView(s){
         ${todayRecord ? (todayRecord.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered') : '⏳ Not Marked'}
       </b>
     </div>
-    <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery('${s.mobile}','DELIVERED')">✓ Delivered</button>
-    <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery('${s.mobile}','NOT_DELIVERED')">✕ Not Delivered</button>
+    <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button>
+    <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button>
     <a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a>
 
     <div class="cal-head">
@@ -223,13 +238,21 @@ function render(){
   let search = document.getElementById('search').value.toLowerCase();
   let html = '';
 
-  if(viewMobile){
-    let s = data.subscriptions.find(x => x.mobile === viewMobile);
+  if(viewId){
+    let s = data.subscriptions.find(x => x.id === viewId);
     if(s){
       document.getElementById('list').innerHTML = renderView(s);
       return;
     }
-    viewMobile = '';
+    viewId = null;
+  }
+
+  if(viewMobile){
+    let list = data.subscriptions.filter(x => x.mobile === viewMobile);
+    document.getElementById('list').innerHTML =
+      '<button class="small-btn" style="background:#fff;border:1px solid #ddd;margin:0 0 14px" onclick="viewMobile=\'\';render()">← Back</button>' +
+      (list.length ? list.map(s => subCard(s,true)).join('') : '<div class="card">No subscription</div>');
+    return;
   }
 
   if(currentTab === 'prices'){
@@ -244,7 +267,7 @@ function render(){
       isDeliveryToday(s) && (s.name.toLowerCase().includes(search) || s.mobile.includes(search)));
 
     html = list.length ? list.map(s => {
-      let record = data.deliveries.find(d => d.mobile === s.mobile && d.date === todayStr);
+      let record = subDeliveries(s).find(d => d.date === todayStr);
       return `<div class="card">
         <div style="display:flex;justify-content:space-between">
           <b>🥛 ${s.name}</b><span class="badge">${s.status}</span>
@@ -258,9 +281,9 @@ function render(){
             ${record ? (record.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered') : '⏳ Not Marked'}
           </b>
         </div>
-        <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewUser('${s.mobile}')">👁️ View</button>
-        <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery('${s.mobile}','DELIVERED')">✓ Delivered</button>
-        <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery('${s.mobile}','NOT_DELIVERED')">✕ Not Delivered</button>
+        <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewSub(${s.id})">👁️ View</button>
+        <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button>
+        <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button>
         <a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a>
       </div>`;
     }).join('')
@@ -299,12 +322,13 @@ function render(){
     let list = data.users.filter(u =>
       u.name.toLowerCase().includes(search) || u.mobile.includes(search));
     html = list.length ? list.map(u => {
-      let hasSub = data.subscriptions.find(s => s.mobile === u.mobile);
+      let userSubs = data.subscriptions.filter(s => s.mobile === u.mobile);
       return `<div class="card">
         <b>👤 ${u.name}</b>
         <div class="row"><span>Mobile</span><b>${u.mobile}</b></div>
         <div class="row"><span>Address</span><b>${u.address}</b></div>
-        ${hasSub ? `<button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewUser('${u.mobile}')">👁️ View</button>` : ''}
+        <div class="row"><span>Subscriptions</span><b>${userSubs.length}</b></div>
+        ${userSubs.length ? `<button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewUser('${u.mobile}')">👁️ View (${userSubs.length})</button>` : ''}
         <a href="tel:${u.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a>
         <button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteUser('${u.mobile}','${u.name}')">🗑️ Delete Customer</button>
       </div>`;
@@ -379,13 +403,13 @@ async function savePrice(id){
   alert(result.success ? '✅ Price change zala: ₹' + price : '❌ Price change zala nahi');
 }
 
-async function markDelivery(mobile, status){
-  let s = data.subscriptions.find(x => x.mobile === mobile);
+async function markDelivery(id, status){
+  let s = data.subscriptions.find(x => x.id === id);
   let res = await fetch('/api/admin/delivery', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({
-      mobile, name: s.name, milk: s.milk, qty: s.qty,
+      subId: s.id, mobile: s.mobile, name: s.name, milk: s.milk, qty: s.qty,
       date: localDateStr(), status
     })
   });
@@ -394,8 +418,8 @@ async function markDelivery(mobile, status){
 }
 
 async function clickDate(dateStr){
-  let s = data.subscriptions.find(x => x.mobile === viewMobile);
-  let choice = prompt(s.name + ' - ' + dateStr + '\n\n1 = ✓ Delivered\n2 = ✕ Not Delivered\n3 = Mark Kadha');
+  let s = data.subscriptions.find(x => x.id === viewId);
+  let choice = prompt(s.name + ' - ' + s.milk + ' - ' + dateStr + '\n\n1 = ✓ Delivered\n2 = ✕ Not Delivered\n3 = Mark Kadha');
   if(choice === null) return;
 
   if(choice === '3'){
@@ -411,14 +435,14 @@ async function clickDate(dateStr){
   let res = await fetch('/api/admin/delivery', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({mobile:s.mobile, name:s.name, milk:s.milk, qty:s.qty, date:dateStr, status})
+    body: JSON.stringify({subId:s.id, mobile:s.mobile, name:s.name, milk:s.milk, qty:s.qty, date:dateStr, status})
   });
   alert((await res.json()).message);
   load();
 }
 
-async function editSub(mobile){
-  let s = data.subscriptions.find(x => x.mobile === mobile);
+async function editSub(id){
+  let s = data.subscriptions.find(x => x.id === id);
   let milk = prompt('Milk name:', s.milk); if(milk === null) return;
   let qty = prompt('Quantity (Pouch per day):', s.qty); if(qty === null) return;
   let plan = prompt('Plan (daily / alternate / weekly):', s.plan); if(plan === null) return;
@@ -426,7 +450,7 @@ async function editSub(mobile){
   let total = prompt('Monthly Bill (₹900):', s.total); if(total === null) return;
   let extra = prompt('Extra Tomorrow (0,1,2):', s.extraTomorrow || 0); if(extra === null) return;
 
-  let res = await fetch('/api/admin/subscription/' + mobile, {
+  let res = await fetch('/api/admin/subscription/id/' + id, {
     method:'PUT',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({milk, qty:parseInt(qty), plan, time, total, extraTomorrow:parseInt(extra)})
@@ -435,24 +459,24 @@ async function editSub(mobile){
   load();
 }
 
-async function changeStatus(mobile, status){
+async function changeStatus(id, status){
   if(status === 'CANCELLED' && !confirm('Cancel this subscription?')) return;
-  await fetch('/api/subscription/' + mobile + '/status', {
+  await fetch('/api/subscription/id/' + id + '/status', {
     method:'PUT', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({status})
   });
   load();
 }
 
-async function deleteSub(mobile){
+async function deleteSub(id){
   if(!confirm('Delete this subscription permanently?')) return;
-  let res = await fetch('/api/admin/subscription/' + mobile, {method:'DELETE'});
+  let res = await fetch('/api/admin/subscription/id/' + id, {method:'DELETE'});
   alert((await res.json()).message);
   load();
 }
 
 async function deleteUser(mobile, name){
-  if(!confirm('Delete customer ' + name + '? His subscription will also be deleted.')) return;
+  if(!confirm('Delete customer ' + name + '? His subscriptions will also be deleted.')) return;
   let res = await fetch('/api/admin/user/' + mobile, {method:'DELETE'});
   alert((await res.json()).message);
   load();

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Orders - DudhWala</title>
+<link rel="stylesheet" href="style.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
 body{background:#dfe8df;padding-bottom:80px}
@@ -39,8 +40,9 @@ header{background:#fff;padding:15px 20px}
 </head>
 <body>
 <div class="app">
-  <script src="bell.js"></script>
-<header><div class="logo" onclick="location.href='home.html'">← DudhWala</div></header>
+  
+   <div id="header"></div>
+   <script src="header.js"></script>
 
 <div class="container">
   <h2 style="margin-bottom:15px">My Orders</h2>
@@ -111,7 +113,6 @@ function calendarHtml(s, deliveries){
     let record = deliveries.find(d => d.date === dateStr);
 
     let cls = '', icon = '';
-
     if(record){
       if(record.status === 'DELIVERED'){ cls = 'delivered'; icon = '✓'; }
       else { cls = 'skipped'; icon = '✕'; }
@@ -158,17 +159,19 @@ async function load(){
 
   try{
     let subRes = await fetch('/api/my-subscription/' + currentUser.mobile);
-    let s = (await subRes.json()).subscription;
+    let subs = (await subRes.json()).subscriptions || [];
 
     let delRes = await fetch('/api/deliveries/' + currentUser.mobile);
-    let deliveries = (await delRes.json()).deliveries || [];
+    let allDeliveries = (await delRes.json()).deliveries || [];
 
     let orderRes = await fetch('/api/orders/' + currentUser.mobile);
     let orders = (await orderRes.json()).orders || [];
 
     let html = '';
 
-    if(s){
+    subs.forEach(s => {
+      // Fakt hyach subscription chi delivery
+      let deliveries = allDeliveries.filter(d => d.subId ? d.subId == s.id : true);
       let todayStr = localDateStr(new Date());
       let todayRecord = deliveries.find(d => d.date === todayStr);
       let deliveredCount = deliveries.filter(d => d.status === 'DELIVERED').length;
@@ -193,7 +196,7 @@ async function load(){
         <div class="row"><span>✕ Total Not Delivered</span><b style="color:#d32f2f">${notCount}</b></div>
         ${calendarHtml(s, deliveries)}
       </div>`;
-    }
+    });
 
     orders.slice().reverse().forEach(o => {
       let itemsHtml = o.items.map(i =>

@@ -319,7 +319,9 @@ app.delete('/api/admin/delivery/:mobile/:date', (req, res) => {
   writeDB(db);
   res.json({success:true, message:'Delivery mark removed'});
 });
-
+app.get('/sw.js', (req,res) => {
+  res.sendFile(__dirname + '/public/sw.js');
+});
 app.listen(5000, () => {
   console.log('Server chalu ahe - http://localhost:5000');
 });

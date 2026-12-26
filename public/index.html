@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subscribe - DudhWala</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<div id="header"></div>
+
+<div class="container"><div class="card">
+  <h3>1. Choose Milk</h3>
+  <div class="milk-opt">
+    <button class="active" id="cowBtn" onclick="selectMilk(this,'Cow Milk')">
+      <img src="cow-milk.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px">
+      Cow Milk<br>₹30 / 500ml
+    </button>
+    <button id="buffaloBtn" onclick="selectMilk(this,'Buffalo Milk')">
+      <img src="buffalo-milk.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px">
+      Buffalo Milk<br>₹40 / 500ml
+    </button>
+  </div>
+
+ <h3 style="margin-top:20px">2. How Many Pouches?</h3>
+<div style="display:flex;justify-content:space-between;align-items:center;background:#1a7a3a;border:1px solid #e0ece0;border-radius:16px;padding:12px 14px;margin-top:10px">
+  <div>
+    <b style="font-size:15px;color:#fff">🐄 Pouch / Qnt</b><br>
+    <small style="color:#fff">Roz kiti pouch pahije?</small>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d8e8d8;border-radius:30px;padding:5px">
+    <button onclick="changeQty(-1)" style="width:36px;height:36px;border:none;border-radius:50%;background:#ffebee;color:#d32f2f;font-size:20px;font-weight:800;cursor:pointer">−</button>
+    <b id="qtyText" style="min-width:62px;text-align:center;font-size:15px;color:#1a7a3a">1 Pouch</b>
+    <button onclick="changeQty(1)" style="width:36px;height:36px;border:none;border-radius:50%;background:#1a7a3a;color:#fff;font-size:20px;font-weight:800;cursor:pointer">+</button>
+  </div>
+</div>
+
+  <h3 style="margin-top:15px">3. Choose Plan</h3>
+  <select id="plan" onchange="calc()">
+    <option value="daily">Daily</option>
+    <option value="alternate">Alternate Day</option>
+    <option value="weekly">Weekly</option>
+  </select>
+  <input type="time" id="time" value="07:00" width="100%">
+
+  <h3 style="margin-top:20px">4. Delivery Address</h3>
+  <div class="address-box">
+    <b id="showName">Guest</b>
+    <p id="showAddress">Loading address...</p>
+    <button class="small-btn" onclick="useLiveLocation()">📍 Use Live Location</button>
+    <button class="small-btn" onclick="toggleEdit()">✏️ Edit Address</button>
+    <div id="editBox" style="display:none">
+      <textarea id="addressInput" rows="3" placeholder="Enter full address"></textarea>
+      <button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="saveAddress()">Save Address</button>
+    </div>
+  </div>
+
+  <div class="price-box">Monthly Bill:<br><b id="total">₹900</b></div>
+  <button class="btn" onclick="subscribe()">Subscribe Now →</button>
+</div></div>
+
+<div class="bottom">
+  <div onclick="location.href='home.html'"><span>🏠</span>Home</div>
+  <div class="active"><span>🔄</span>Subscription</div>
+  <div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
+  <div onclick="location.href='profile.html'"><span>👤</span>Profile</div>
+</div>
+</div>
+
+<script>
+if(!localStorage.getItem('currentUser')){
+  localStorage.setItem('redirectAfterLogin','index.html');
+  location.href = 'login.html';
+}
+
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+let deliveryAddress = currentUser.address || '';
+
+document.getElementById('showName').innerText = currentUser.name || 'Guest';
+document.getElementById('showAddress').innerText = deliveryAddress || 'No address saved. Use live location or add address.';
+
+let milkPrices = {'Cow Milk':30, 'Buffalo Milk':40};
+let qty = 1, selectedMilk = 'Cow Milk';
+
+async function loadPrices(){
+  try{
+    let res = await fetch('/api/products');
+    let products = (await res.json()).products || [];
+    let cow = products.find(p => p.id === 1);
+    let buffalo = products.find(p => p.id === 2);
+    if(cow) milkPrices['Cow Milk'] = cow.price;
+    if(buffalo) milkPrices['Buffalo Milk'] = buffalo.price;
+  }catch(e){}
+
+  document.getElementById('cowBtn').innerHTML =
+    '<img src="cow-milk.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px">' +
+    'Cow Milk<br>₹' + milkPrices['Cow Milk'] + ' / 500ml';
+  document.getElementById('buffaloBtn').innerHTML =
+    '<img src="buffalo-milk.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px">' +
+    'Buffalo Milk<br>₹' + milkPrices['Buffalo Milk'] + ' / 500ml';
+  calc();
+}
+
+function selectMilk(btn,name){
+  document.querySelectorAll('.milk-opt button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMilk = name;
+  calc();
+}
+function changeQty(n){
+  qty = Math.max(1, qty+n);
+  document.getElementById('qtyText').innerText = qty + (qty>1?' Pouches':' Pouch');
+  calc();
+}
+function calc(){
+  let plan = document.getElementById('plan').value;
+  let days = plan==='daily'?30:plan==='alternate'?15:4;
+  document.getElementById('total').innerText = '₹' + (milkPrices[selectedMilk]*qty*days);
+}
+
+function toggleEdit(){
+  let box = document.getElementById('editBox');
+  box.style.display = box.style.display==='none' ? 'block' : 'none';
+  document.getElementById('addressInput').value = deliveryAddress;
+}
+
+function saveAddress(){
+  let addr = document.getElementById('addressInput').value.trim();
+  if(!addr){ alert('Please enter address'); return; }
+  deliveryAddress = addr;
+  currentUser.address = addr;
+  localStorage.setItem('currentUser', JSON.stringify(currentUser));
+  localStorage.setItem('profile', JSON.stringify(currentUser));
+  document.getElementById('showAddress').innerText = deliveryAddress;
+  document.getElementById('editBox').style.display = 'none';
+  alert('Address saved!');
+}
+
+function useLiveLocation(){
+  document.getElementById('showAddress').innerText = 'Getting live location...';
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    let lat = pos.coords.latitude, lon = pos.coords.longitude;
+    localStorage.setItem('liveLocation', JSON.stringify({lat,lon}));
+    try{
+      let res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+      let data = await res.json();
+      deliveryAddress = data.display_name;
+    }catch(e){
+      deliveryAddress = lat.toFixed(5) + ', ' + lon.toFixed(5);
+    }
+    currentUser.address = deliveryAddress;
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    document.getElementById('showAddress').innerText = deliveryAddress;
+    alert('Live location added!');
+  }, () => {
+    document.getElementById('showAddress').innerText = deliveryAddress || 'Location permission denied. Please edit address.';
+    alert('Please allow location permission');
+  }, {enableHighAccuracy:true});
+}
+
+async function subscribe(){
+  if(!deliveryAddress){
+    alert('Please add delivery address or use live location');
+    return;
+  }
+  let data = {
+    startDate: new Date().toISOString(),
+    name: currentUser.name,
+    mobile: currentUser.mobile,
+    milk: selectedMilk,
+    qty: qty,
+    plan: document.getElementById('plan').value,
+    time: document.getElementById('time').value,
+    address: deliveryAddress,
+    total: document.getElementById('total').innerText,
+    status: 'ACTIVE'
+  };
+  try{
+    await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  }catch(e){}
+  localStorage.setItem('mySub', JSON.stringify(data));
+  alert('Subscription successful!');
+  location.href = 'my-subscription.html';
+}
+
+calc();
+loadPrices();
+</script>
+<script src="header.js"></script>
+</body>
+</html>

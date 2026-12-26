@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Subscription - DudhWala</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#dfe8df;padding-bottom:80px}
+.app{max-width:430px;margin:0 auto;background:#f6f9f6;min-height:100vh;position:relative;box-shadow:0 0 20px rgba(0,0,0,.12)}
+header{background:#fff;padding:15px 20px;display:flex;justify-content:space-between}
+.logo{font-weight:800;color:#1a7a3a;font-size:22px;cursor:pointer}
+.container{padding:20px;max-width:500px;margin:auto}
+.card{background:#fff;padding:20px;border-radius:16px;margin-bottom:15px}
+.badge{background:#e8f5ec;color:#1a7a3a;padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700}
+.badge.paused{background:#ffebee;color:#d32f2f}
+.detail{margin-top:15px;line-height:28px;color:#444}
+.btn-row{display:flex;gap:10px;margin-top:15px}
+.btn{flex:1;padding:13px;border:none;border-radius:12px;font-weight:700;cursor:pointer}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee;z-index:10}
+.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
+.bottom .active{color:#1a7a3a;font-weight:800}
+.bottom span{font-size:20px;display:block}
+@media(max-width:430px){body{background:#f6f9f6}.app{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo" onclick="location.href='home.html'">← DudhWala</div>
+  <div onclick="location.href='profile.html'" style="cursor:pointer" id="userName">👤 Guest</div>
+</header>
+
+<div class="container">
+  <h2 style="margin-bottom:15px">My Subscription</h2>
+  <div class="card" id="subCard">Loading...</div>
+</div>
+
+<div class="bottom">
+  <div onclick="location.href='home.html'"><span>🏠</span>Home</div>
+  <div class="active"><span>🔄</span>Subscription</div>
+  <div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
+  <div onclick="location.href='profile.html'"><span>👤</span>Profile</div>
+</div>
+</div>
+
+<script>
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let sub = null;
+
+if(currentUser && currentUser.name){
+  document.getElementById('userName').innerText = '👤 ' + currentUser.name;
+}
+
+function goSubscribe(){
+  if(!currentUser){
+    localStorage.setItem('redirectAfterLogin','index.html');
+    location.href = 'login.html';
+  } else {
+    location.href = 'index.html';
+  }
+}
+
+function render(){
+  if(!currentUser){
+    document.getElementById('subCard').innerHTML = `
+      <p style="text-align:center;color:#888;padding:10px 0">🔐<br><br>Please login to see your subscription.</p>
+      <button class="btn" style="background:#1a7a3a;color:#fff;width:100%" onclick="goSubscribe()">Login →</button>`;
+    return;
+  }
+  if(!sub){
+    document.getElementById('subCard').innerHTML = `
+      <p style="text-align:center;color:#888;padding:10px 0">🥛<br><br>You have no subscription yet.</p>
+      <button class="btn" style="background:#1a7a3a;color:#fff;width:100%" onclick="goSubscribe()">Subscribe Now</button>`;
+    return;
+  }
+
+  let paused = sub.status === 'PAUSED';
+  document.getElementById('subCard').innerHTML = `
+    <div style="display:flex;justify-content:space-between">
+      <h3>🥛 ${sub.milk}</h3>
+      <span class="badge ${paused?'paused':''}">● ${sub.status}</span>
+    </div>
+    <div class="detail">
+      <b>Name:</b> ${sub.name}<br>
+      <b>Quantity:</b> ${sub.qty} Pouch<br>
+      <b>Plan:</b> ${sub.plan}<br>
+      <b>Delivery Time:</b> ${sub.time}<br>
+      <b>Address:</b> ${sub.address}<br>
+      <b>Monthly Bill:</b> ${sub.total}
+      ${sub.extraTomorrow ? '<br><b>Extra Tomorrow:</b> +' + sub.extraTomorrow + ' Pouch' : ''}
+    </div>
+    <div class="btn-row">
+      <button class="btn" style="background:${paused?'#1a7a3a':'#fff3e0'};color:${paused?'#fff':'#e65100'}" onclick="togglePause()">${paused?'▶️ Resume':'⏸️ Pause'}</button>
+      <button class="btn" style="background:#fff;color:#d32f2f;border:1px solid #ffcdd2" onclick="cancelSub()">Cancel</button>
+    </div>
+    <button class="btn" style="width:100%;margin-top:10px;background:#f5a623" onclick="extra()">+ Add Extra 1 Pouch Tomorrow</button>`;
+}
+
+async function load(){
+  if(!currentUser){ render(); return; }
+  try{
+    let res = await fetch('/api/my-subscription/' + currentUser.mobile);
+    let result = await res.json();
+    sub = result.subscription;
+  }catch(e){
+    document.getElementById('subCard').innerHTML = 'Server is not running. Please start node server.js';
+    return;
+  }
+  render();
+}
+
+async function togglePause(){
+  let newStatus = sub.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+  let res = await fetch('/api/subscription/' + currentUser.mobile + '/status', {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({status:newStatus})
+  });
+  let result = await res.json();
+  if(result.success){
+    sub = result.subscription;
+    render();
+    alert(newStatus === 'PAUSED' ? 'Delivery paused' : 'Delivery resumed');
+  } else {
+    alert(result.message);
+  }
+}
+
+async function cancelSub(){
+  if(!confirm('Do you want to cancel your subscription?')) return;
+  let res = await fetch('/api/subscription/' + currentUser.mobile + '/status', {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({status:'CANCELLED'})
+  });
+  let result = await res.json();
+  alert(result.message);
+  sub = null;
+  render();
+}
+
+async function extra(){
+  let res = await fetch('/api/subscription/' + currentUser.mobile + '/extra', {method:'POST'});
+  let result = await res.json();
+  if(result.success){
+    sub = result.subscription;
+    render();
+    alert('Extra 1 pouch added for tomorrow! Total tomorrow: ' + (sub.qty + sub.extraTomorrow) + ' Pouches');
+  } else {
+    alert(result.message);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

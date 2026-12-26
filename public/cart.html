@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart - DudhWala</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#f6f9f6;padding-bottom:80px}
+header{background:#fff;padding:15px 20px}
+.logo{font-weight:800;color:#1a7a3a;font-size:22px;cursor:pointer}
+.container{padding:20px;max-width:500px;margin:auto}
+.card{background:#fff;padding:20px;border-radius:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #eee}
+.qtybox{display:flex;align-items:center;gap:8px;margin-top:6px}
+.qtybox button{width:26px;height:26px;border-radius:50%;border:1px solid #1a7a3a;background:#fff;color:#1a7a3a;font-weight:800;cursor:pointer}
+.btn{width:100%;padding:15px;background:#1a7a3a;color:#fff;border:none;border-radius:12px;font-weight:700;margin-top:15px;cursor:pointer}
+.btn:disabled{background:#ccc}
+.total-row{display:flex;justify-content:space-between;margin-top:12px;color:#555}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee}
+.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
+.bottom span{font-size:20px;display:block}
+</style>
+</head>
+<body>
+<header><div class="logo" onclick="location.href='home.html'">← DudhWala Cart</div></header>
+
+<div class="container">
+  <div class="card">
+    <h3>Your Cart</h3>
+    <div id="list">Loading...</div>
+    <div id="billBox">
+      <div class="total-row"><span>Subtotal</span><b id="subtotal">₹0</b></div>
+      <div class="total-row"><span>Delivery</span><b style="color:#1a7a3a">FREE</b></div>
+      <div class="total-row" style="font-size:18px;color:#000"><span><b>Total</b></span><b id="total">₹0</b></div>
+    </div>
+    <button class="btn" id="orderBtn" onclick="order()">Place Order →</button>
+  </div>
+</div>
+
+<div class="bottom">
+  <div onclick="location.href='home.html'"><span>🏠</span>Home</div>
+  <div onclick="location.href='my-subscription.html'"><span>🔄</span>Subscription</div>
+  <div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
+  <div onclick="location.href='profile.html'"><span>👤</span>Profile</div>
+</div>
+
+<script>
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let products=[
+  {id:1,name:'Cow Milk Pouch',price:30,emoji:'🥛'},
+  {id:2,name:'Buffalo Milk Pouch',price:40,emoji:'🥛'},
+  {id:3,name:'Fresh Curd',price:35,emoji:'🥣'},
+  {id:4,name:'Soft Paneer',price:85,emoji:'🧀'}
+];
+let cart = {};
+
+async function loadCart(){
+  if(currentUser){
+    try{
+      let res = await fetch('/api/cart/' + currentUser.mobile);
+      let result = await res.json();
+      cart = result.cart || {};
+      // Guest astana add kelela cart asel tar to pan ghe
+      let guestCart = JSON.parse(localStorage.getItem('cart') || '{}');
+      if(Object.keys(guestCart).length){
+        cart = {...cart, ...guestCart};
+        localStorage.removeItem('cart');
+        await saveCart();
+      }
+    }catch(e){
+      cart = JSON.parse(localStorage.getItem('cart') || '{}');
+    }
+  } else {
+    cart = JSON.parse(localStorage.getItem('cart') || '{}');
+  }
+  render();
+}
+
+async function saveCart(){
+  if(currentUser){
+    await fetch('/api/cart/' + currentUser.mobile, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({cart})
+    });
+  } else {
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }
+}
+
+function render(){
+  let html = '', total = 0;
+  Object.entries(cart).forEach(([id,qty]) => {
+    let p = products.find(x => x.id == id);
+    if(!p) return;
+    total += p.price * qty;
+    html += `<div class="row">
+      <span>${p.emoji} <b>${p.name}</b><br>
+        <small style="color:#888">₹${p.price} each</small>
+        <span class="qtybox">
+          <button onclick="changeQty(${p.id},-1)">-</button><b>${qty}</b><button onclick="changeQty(${p.id},1)">+</button>
+        </span>
+      </span>
+      <b>₹${p.price*qty}</b>
+    </div>`;
+  });
+
+  if(html === ''){
+    html = '<p style="padding:20px 0;text-align:center;color:#888">🛒 Your cart is empty<br><br><a href="home.html" style="color:#1a7a3a;font-weight:700">Add Products →</a></p>';
+    document.getElementById('billBox').style.display = 'none';
+    document.getElementById('orderBtn').disabled = true;
+  } else {
+    document.getElementById('billBox').style.display = 'block';
+    document.getElementById('orderBtn').disabled = false;
+  }
+
+  document.getElementById('list').innerHTML = html;
+  document.getElementById('subtotal').innerText = '₹' + total;
+  document.getElementById('total').innerText = '₹' + total;
+}
+
+async function changeQty(id, n){
+  cart[id] = (cart[id] || 0) + n;
+  if(cart[id] <= 0) delete cart[id];
+  render();
+  await saveCart();
+}
+async function order(){
+  if(Object.keys(cart).length === 0){ alert('Your cart is empty'); return; }
+  if(!currentUser){
+    localStorage.setItem('redirectAfterLogin','cart.html');
+    location.href = 'login.html';
+    return;
+  }
+
+  let items = Object.entries(cart).map(([id,qty]) => {
+    let p = products.find(x => x.id == id);
+    return {id:p.id, name:p.name, price:p.price, qty, total:p.price*qty};
+  });
+  let total = items.reduce((sum,i) => sum + i.total, 0);
+
+  let res = await fetch('/api/order', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name: currentUser.name,
+      mobile: currentUser.mobile,
+      address: currentUser.address,
+      items,
+      total: '₹' + total
+    })
+  });
+  let result = await res.json();
+  alert(result.message);
+
+  cart = {};
+  await saveCart();
+  location.href = 'orders.html';
+}
+
+loadCart();
+</script>
+</body>
+</html>

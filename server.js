@@ -1,0 +1,283 @@
+const express = require('express');
+const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static('public'));
+
+// ---------- DATA FILE ----------
+const DB_FILE = path.join(__dirname, 'data.json');
+
+function readDB(){
+  if(!fs.existsSync(DB_FILE)){
+    fs.writeFileSync(DB_FILE, JSON.stringify({
+      users:[], subscriptions:[], carts:{}, orders:[], deliveries:[], products:[]
+    }, null, 2));
+  }
+  let db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  if(!db.users) db.users = [];
+  if(!db.subscriptions) db.subscriptions = [];
+  if(!db.carts) db.carts = {};
+  if(!db.orders) db.orders = [];
+  if(!db.deliveries) db.deliveries = [];
+  if(!db.products || !db.products.length){
+    db.products = [
+      {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg', cat:'cow'},
+      {id:2, name:'Buffalo Milk Pouch', desc:'500ml • Creamy', price:40, img:'buffalo-milk.jpg', cat:'buffalo'},
+      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'},
+      {id:4, name:'Soft Paneer', desc:'200g • Fresh', price:85, img:'soft-panner.jpg', cat:'other'}
+    ];
+  }
+  return db;
+}
+function writeDB(db){
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+}
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
+// ---------- PRODUCTS (Dynamic Price) ----------
+app.get('/api/products', (req, res) => {
+  let db = readDB();
+  res.json({success:true, products: db.products});
+});
+
+app.put('/api/admin/products/:id', (req, res) => {
+  let db = readDB();
+  let product = db.products.find(p => p.id == req.params.id);
+  if(!product) return res.json({success:false, message:'Product sapadla nahi'});
+  if(req.body.price !== undefined) product.price = Number(req.body.price);
+  if(req.body.name) product.name = req.body.name;
+  if(req.body.desc) product.desc = req.body.desc;
+  writeDB(db);
+  res.json({success:true, message:'Price updated!', product});
+});
+
+// ---------- SIGNUP ----------
+app.post('/api/signup', (req, res) => {
+  let {name, mobile, password, address} = req.body;
+  if(!name || !mobile || !password){
+    return res.json({success:false, message:'All fields required'});
+  }
+  let db = readDB();
+  if(db.users.find(u => u.mobile === mobile)){
+    return res.json({success:false, message:'Account already exists. Please login.'});
+  }
+  let user = {name, mobile, password, address: address || ''};
+  db.users.push(user);
+  writeDB(db);
+  console.log('New user:', user);
+  res.json({success:true, message:'Account created successfully!', user:{name, mobile, address:user.address}});
+});
+
+// ---------- LOGIN ----------
+app.post('/api/login', (req, res) => {
+  let {mobile, password} = req.body;
+  let db = readDB();
+  let user = db.users.find(u => u.mobile === mobile && u.password === password);
+  if(!user){
+    return res.json({success:false, message:'Wrong mobile or password'});
+  }
+  res.json({success:true, message:'Welcome back, ' + user.name + '!', user:{name:user.name, mobile:user.mobile, address:user.address}});
+});
+
+// ---------- PROFILE ----------
+app.get('/api/profile/:mobile', (req, res) => {
+  let db = readDB();
+  let user = db.users.find(u => u.mobile === req.params.mobile);
+  if(!user) return res.json({success:false, message:'User not found'});
+  res.json({success:true, user:{name:user.name, mobile:user.mobile, address:user.address}});
+});
+
+app.put('/api/profile/:mobile', (req, res) => {
+  let db = readDB();
+  let user = db.users.find(u => u.mobile === req.params.mobile);
+  if(!user) return res.json({success:false, message:'User not found'});
+  user.name = req.body.name || user.name;
+  user.address = req.body.address || user.address;
+  writeDB(db);
+  res.json({success:true, message:'Profile saved successfully!', user:{name:user.name, mobile:user.mobile, address:user.address}});
+});
+
+// ---------- SUBSCRIPTION ----------
+app.post('/api/subscribe', (req, res) => {
+  let db = readDB();
+  let sub = {
+    ...req.body,
+    startDate: new Date().toISOString(),
+    status: 'ACTIVE',
+    extraTomorrow: 0
+  };
+  let index = db.subscriptions.findIndex(s => s.mobile === sub.mobile);
+  if(index >= 0) db.subscriptions[index] = sub;
+  else db.subscriptions.push(sub);
+  writeDB(db);
+  console.log('Subscription:', sub);
+  res.json({success:true, message:'Subscription Saved!', subscription:sub});
+});
+
+app.get('/api/subscriptions', (req, res) => {
+  res.json(readDB().subscriptions);
+});
+
+app.get('/api/my-subscription/:mobile', (req, res) => {
+  let db = readDB();
+  let sub = db.subscriptions.find(s => s.mobile === req.params.mobile);
+  res.json({success: !!sub, subscription: sub || null});
+});
+
+app.put('/api/subscription/:mobile/status', (req, res) => {
+  let db = readDB();
+  if(req.body.status === 'CANCELLED'){
+    db.subscriptions = db.subscriptions.filter(s => s.mobile !== req.params.mobile);
+    writeDB(db);
+    return res.json({success:true, message:'Subscription cancelled'});
+  }
+  let sub = db.subscriptions.find(s => s.mobile === req.params.mobile);
+  if(!sub) return res.json({success:false, message:'Subscription not found'});
+  sub.status = req.body.status;
+  writeDB(db);
+  res.json({success:true, message:'Status updated', subscription:sub});
+});
+
+app.post('/api/subscription/:mobile/extra', (req, res) => {
+  let db = readDB();
+  let sub = db.subscriptions.find(s => s.mobile === req.params.mobile);
+  if(!sub) return res.json({success:false, message:'Subscription not found'});
+  sub.extraTomorrow = (sub.extraTomorrow || 0) + 1;
+  writeDB(db);
+  res.json({success:true, message:'Extra pouch added', subscription:sub});
+});
+
+// ---------- CART ----------
+app.get('/api/cart/:mobile', (req, res) => {
+  let db = readDB();
+  res.json({success:true, cart: db.carts[req.params.mobile] || {}});
+});
+
+app.put('/api/cart/:mobile', (req, res) => {
+  let db = readDB();
+  db.carts[req.params.mobile] = req.body.cart || {};
+  writeDB(db);
+  res.json({success:true, message:'Cart saved'});
+});
+
+// ---------- CART ORDERS ----------
+app.post('/api/order', (req, res) => {
+  let db = readDB();
+  let order = {
+    ...req.body,
+    id: Date.now(),
+    date: new Date().toISOString(),
+    status: 'PLACED'
+  };
+  db.orders.push(order);
+  writeDB(db);
+  console.log('New order:', order);
+  res.json({success:true, message:'Order placed successfully!', order});
+});
+
+app.get('/api/orders/:mobile', (req, res) => {
+  let db = readDB();
+  let orders = db.orders.filter(o => o.mobile === req.params.mobile);
+  res.json({success:true, orders});
+});
+
+// ---------- ADMIN STATS ----------
+app.get('/api/admin/stats', (req, res) => {
+  let db = readDB();
+  res.json({
+    totalUsers: db.users.length,
+    totalSubscriptions: db.subscriptions.length,
+    activeSubscriptions: db.subscriptions.filter(s => s.status === 'ACTIVE').length,
+    pausedSubscriptions: db.subscriptions.filter(s => s.status === 'PAUSED').length,
+    totalOrders: db.orders.length,
+    users: db.users.map(u => ({name:u.name, mobile:u.mobile, address:u.address})),
+    subscriptions: db.subscriptions,
+    orders: db.orders,
+    deliveries: db.deliveries,
+    products: db.products
+  });
+});
+
+// ---------- ADMIN FULL ACCESS ----------
+app.put('/api/admin/subscription/:mobile', (req, res) => {
+  let db = readDB();
+  let s = db.subscriptions.find(x => x.mobile === req.params.mobile);
+  if(!s) return res.json({success:false, message:'Subscription not found'});
+  Object.assign(s, req.body);
+  writeDB(db);
+  res.json({success:true, message:'Subscription updated!', subscription:s});
+});
+
+app.delete('/api/admin/subscription/:mobile', (req, res) => {
+  let db = readDB();
+  db.subscriptions = db.subscriptions.filter(x => x.mobile !== req.params.mobile);
+  writeDB(db);
+  res.json({success:true, message:'Subscription deleted!'});
+});
+
+app.delete('/api/admin/user/:mobile', (req, res) => {
+  let db = readDB();
+  db.users = db.users.filter(x => x.mobile !== req.params.mobile);
+  db.subscriptions = db.subscriptions.filter(x => x.mobile !== req.params.mobile);
+  if(db.carts) delete db.carts[req.params.mobile];
+  writeDB(db);
+  res.json({success:true, message:'Customer deleted!'});
+});
+
+app.put('/api/admin/order/:id', (req, res) => {
+  let db = readDB();
+  let o = db.orders.find(x => x.id == req.params.id);
+  if(!o) return res.json({success:false, message:'Order not found'});
+  o.status = req.body.status;
+  writeDB(db);
+  res.json({success:true, message:'Order updated!', order:o});
+});
+
+app.delete('/api/admin/order/:id', (req, res) => {
+  let db = readDB();
+  db.orders = db.orders.filter(x => x.id != req.params.id);
+  writeDB(db);
+  res.json({success:true, message:'Order deleted!'});
+});
+
+// ---------- DELIVERY (Admin marks) ----------
+app.post('/api/admin/delivery', (req, res) => {
+  let db = readDB();
+  let {mobile, date, status} = req.body;
+  let existing = db.deliveries.find(d => d.mobile === mobile && d.date === date);
+  if(existing){
+    existing.status = status;
+    existing.qty = req.body.qty;
+    existing.milk = req.body.milk;
+  } else {
+    db.deliveries.push({...req.body, id: Date.now()});
+  }
+  writeDB(db);
+  console.log('Delivery marked:', req.body);
+  res.json({success:true, message:'Delivery marked as ' + status});
+});
+
+app.get('/api/deliveries/:mobile', (req, res) => {
+  let db = readDB();
+  let deliveries = db.deliveries.filter(d => d.mobile === req.params.mobile);
+  res.json({success:true, deliveries});
+});
+
+app.delete('/api/admin/delivery/:mobile/:date', (req, res) => {
+  let db = readDB();
+  db.deliveries = db.deliveries.filter(d =>
+    !(d.mobile === req.params.mobile && d.date === req.params.date));
+  writeDB(db);
+  res.json({success:true, message:'Delivery mark removed'});
+});
+
+app.listen(5000, () => {
+  console.log('Server chalu ahe - http://localhost:5000');
+});

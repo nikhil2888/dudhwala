@@ -1,0 +1,242 @@
+<body>
+<div class="app">
+
+   <div id="header"></div>
+   <script src="header.js"></script>
+
+   <!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DudhWala - Home</title>
+   <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+   <div id="header"></div>
+
+
+    <div class="greet">
+        <h2 id="greetName">Hello, Guest 👋</h2>
+        <p>Fresh milk delivered by 6 AM every morning</p>
+    </div>
+
+    <div class="banner" onclick="goSubscribe()">
+        <div>
+            <h3>Fresh Milk<br>Every Morning</h3>
+            <p>Subscribe and relax →</p>
+        </div>
+        <span>🥛</span>
+    </div>
+
+    <div class="section">
+        <h3>Categories</h3>
+        <div class="cats">
+            <div class="cat active" onclick="filterCat(this,'all')"><span><img src="all-product.jpg" class="img-fluid" ></span>All</div>
+            <div class="cat" onclick="filterCat(this,'cow')"><span><img src="cow-milk.jpg" class="img-fluid" ></span>Cow Milk</div>
+            <div class="cat" onclick="filterCat(this,'buffalo')"><span><img src="buffalo-milk.jpg" class="img-fluid" ></span>Buffalo Milk</div>
+            <div class="cat" onclick="filterCat(this,'other')"><span><img src="fresh-curd.jpg" class="img-fluid" ></span>fresh Curd</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Popular Products</h3>
+        <div class="grid" id="productGrid"></div>
+    </div>
+
+    <div class="sub-banner">
+        <div><b>Get Monthly Subscription</b>
+            <p>Save 20% + Free Delivery</p>
+        </div>
+        <button onclick="goSubscribe()">Subscribe →</button>
+    </div>
+  
+
+    <div class="bottom">
+        <div class="active"><span>🏠</span>Home</div>
+        <div onclick="location.href='my-subscription.html'"><span>🔄</span>Subscription</div>
+        <div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
+        <div onclick="location.href='profile.html'"><span>👤</span>Profile</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        
+          function goSubscribe(){
+            if(!currentUser){
+              localStorage.setItem('redirectAfterLogin','index.html');
+              location.href = 'login.html';
+            } else {
+              location.href = 'index.html';
+            }
+          }
+        
+          if(currentUser && currentUser.name){
+            document.getElementById('greetName').innerText = 'Hello, ' + currentUser.name + ' 👋';
+          }
+        
+   let products = [];
+
+async function loadProducts(){
+  try{
+    let res = await fetch('/api/products');
+    products = (await res.json()).products || [];
+  }catch(e){
+    products = [
+      {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg', cat:'cow'},
+      {id:2, name:'Buffalo Milk Pouch', desc:'500ml • Creamy', price:40, img:'buffalo-milk.jpg', cat:'buffalo'},
+      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'},
+      {id:4, name:'Soft Paneer', desc:'200g • Fresh', price:85, img:'soft-panner.jpg', cat:'other'}
+    ];
+  }
+  render('all');
+}
+loadProducts();
+        
+          // Login asel tar cart server varun yeil, nasel tar browser madhun
+          let cart = currentUser ? {} : JSON.parse(localStorage.getItem('cart') || '{}');
+        
+          function render(filter='all'){
+            let html = '';
+            products.filter(p => filter==='all' || p.cat===filter).forEach(p => {
+              let qty = cart[p.id] || 0;
+              let btn = qty === 0
+                ? `<button class="add" onclick="addToCart(${p.id})">ADD</button>`
+                : `<div class="qtybox"><button onclick="changeQty(${p.id},-1)">-</button><b>${qty}</b><button onclick="changeQty(${p.id},1)">+</button></div>`;
+              html += `<div class="prod">
+                <div class="img"><img src="${p.img}"></div>
+                <h4>${p.name}</h4><p>${p.desc}</p>
+                <div class="price-row"><b>₹${p.price}</b>${btn}</div>
+              </div>`;
+            });
+            document.getElementById('productGrid').innerHTML = html;
+            updateCartCount();
+          }
+        
+          function filterCat(el, cat){
+            document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            render(cat);
+          }
+        
+          function addToCart(id){
+            if(id === 1 || id === 2){
+              goSubscribe();
+              return;
+            }
+            cart[id] = 1;
+            saveCart();
+            showToast(products.find(p=>p.id===id).name + ' added to cart!');
+            render('all');
+          }
+        
+          function changeQty(id, n){
+            cart[id] = (cart[id] || 0) + n;
+            if(cart[id] <= 0) delete cart[id];
+            saveCart();
+            render('all');
+          }
+        
+          async function saveCart(){
+            updateCartCount();
+            if(currentUser){
+              try{
+                await fetch('/api/cart/' + currentUser.mobile, {
+                  method:'PUT',
+                  headers:{'Content-Type':'application/json'},
+                  body: JSON.stringify({cart})
+                });
+              }catch(e){ console.log('Server not running'); }
+            } else {
+              localStorage.setItem('cart', JSON.stringify(cart));
+            }
+          }
+        
+          async function loadCartFromServer(){
+            if(!currentUser) return;
+            try{
+              let res = await fetch('/api/cart/' + currentUser.mobile);
+              let result = await res.json();
+              cart = result.cart || {};
+        
+              // Guest astana add kelela cart asel tar to pan ghe
+              let guestCart = JSON.parse(localStorage.getItem('cart') || '{}');
+              if(Object.keys(guestCart).length){
+                cart = {...cart, ...guestCart};
+                localStorage.removeItem('cart');
+                await saveCart();
+              }
+              render('all');
+            }catch(e){ console.log('Server not running'); }
+          }
+        
+          function updateCartCount(){
+            let total = Object.values(cart).reduce((a,b)=>a+b,0);
+            document.getElementById('cartCount').innerText = total;
+          }
+        
+          function showToast(msg){
+            let t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(()=> t.style.display='none', 2000);
+          }
+        
+          async function getLiveLocation(){
+            document.getElementById('city').innerText = 'Getting location...';
+            document.getElementById('area').innerText = 'Please wait';
+        
+            if(!navigator.geolocation){
+              document.getElementById('city').innerText = 'Pimpri, Pune';
+              document.getElementById('area').innerText = 'Shanti Nagar';
+              return;
+            }
+        
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+              let lat = pos.coords.latitude;
+              let lon = pos.coords.longitude;
+              localStorage.setItem('liveLocation', JSON.stringify({lat, lon}));
+        
+              try{
+                let res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                let data = await res.json();
+                let a = data.address;
+                let area = a.suburb || a.neighbourhood || a.village || a.town || 'My Area';
+                let city = a.city || a.town || a.county || 'Pune';
+        
+                document.getElementById('city').innerText = city + ', ' + (a.state || '');
+                document.getElementById('area').innerText = area;
+                showToast('📍 Location found: ' + area);
+              }catch(e){
+                document.getElementById('city').innerText = lat.toFixed(4) + ', ' + lon.toFixed(4);
+                document.getElementById('area').innerText = 'Live Location';
+              }
+            }, () => {
+              document.getElementById('city').innerText = 'Pimpri, Pune';
+              document.getElementById('area').innerText = 'Shanti Nagar';
+              showToast('Please allow location permission');
+            }, {enableHighAccuracy:true});
+          }
+        
+          getLiveLocation();
+          render();
+          loadCartFromServer();
+    </script>
+    <script src="header.js"></script>
+</body>
+
+</html>
+
+    <div id="toast"></div>
+
+    <script>
+        // tujha sagla script tasach thev
+    </script>
+
+</div>
+</body>

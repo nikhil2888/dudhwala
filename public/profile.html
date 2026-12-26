@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile - DudhWala</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#dfe8df;padding-bottom:80px}
+.app{max-width:430px;margin:0 auto;background:#f6f9f6;min-height:100vh;position:relative;box-shadow:0 0 20px rgba(0,0,0,.12)}
+header{background:#fff;padding:15px 20px}
+.logo{font-weight:800;color:#1a7a3a;font-size:22px;cursor:pointer}
+.container{padding:20px;max-width:500px;margin:auto}
+.card{background:#fff;padding:20px;border-radius:16px;margin-bottom:15px;text-align:center}
+.avatar{width:80px;height:80px;background:#1a7a3a;color:#fff;font-size:36px;font-weight:800;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+input{width:100%;padding:12px;margin-top:10px;border:1px solid #ddd;border-radius:10px;text-align:left}
+input:disabled{background:#f1f1f1;color:#888}
+label{display:block;text-align:left;font-size:13px;color:#666;margin-top:12px;font-weight:700}
+.btn{width:100%;padding:14px;background:#1a7a3a;color:#fff;border:none;border-radius:12px;font-weight:700;margin-top:15px;cursor:pointer}
+.btn2{background:#fff;color:#d32f2f;border:1px solid #ffcdd2}
+.menu{text-align:left}
+.menu div{padding:14px 0;border-bottom:1px solid #eee;cursor:pointer;font-size:15px}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee;z-index:10}
+.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
+.bottom .active{color:#1a7a3a;font-weight:800}
+.bottom span{font-size:20px;display:block}
+@media(max-width:430px){body{background:#f6f9f6}.app{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo" onclick="location.href='home.html'">← DudhWala</div></header>
+
+<div class="container">
+  <div class="card">
+    <div class="avatar" id="avatar">G</div>
+    <h2 id="showName">Guest</h2>
+    <p style="color:#666;font-size:14px" id="showMobile">You are not logged in</p>
+    <button class="btn" id="loginBtn" onclick="location.href='login.html'" style="display:none">Login / Create Account →</button>
+  </div>
+
+  <div class="card" id="detailsCard">
+    <h3 style="text-align:left">My Details</h3>
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="Your name">
+    <label>Mobile Number</label>
+    <input type="tel" id="mobile" placeholder="98XXXXXXXX" disabled>
+    <label>Address</label>
+    <input type="text" id="address" placeholder="Flat, Society, Pimpri">
+    <button class="btn" id="saveBtn" onclick="saveProfile()">Save</button>
+  </div>
+
+  <div class="card menu">
+    <div onclick="location.href='my-subscription.html'">🔄 My Subscription →</div>
+    <div onclick="location.href='orders.html'">📦 My Orders →</div>
+    <div onclick="location.href='cart.html'">🛒 My Cart →</div>
+  </div>
+
+  <button class="btn btn2" id="logoutBtn" onclick="logout()">Logout</button>
+</div>
+
+<div class="bottom">
+  <div onclick="location.href='home.html'"><span>🏠</span>Home</div>
+  <div onclick="location.href='my-subscription.html'"><span>🔄</span>Subscription</div>
+  <div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
+  <div class="active"><span>👤</span>Profile</div>
+</div>
+</div>
+
+<script>
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+
+function showUser(user){
+  document.getElementById('name').value = user.name || '';
+  document.getElementById('mobile').value = user.mobile || '';
+  document.getElementById('address').value = user.address || '';
+  document.getElementById('showName').innerText = user.name;
+  document.getElementById('showMobile').innerText = '📱 ' + user.mobile;
+  document.getElementById('avatar').innerText = user.name.charAt(0).toUpperCase();
+}
+
+async function load(){
+  if(!currentUser){
+    document.getElementById('loginBtn').style.display = 'block';
+    document.getElementById('detailsCard').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
+    return;
+  }
+
+  showUser(currentUser);
+
+  try{
+    let res = await fetch('/api/profile/' + currentUser.mobile);
+    let result = await res.json();
+    if(result.success){
+      currentUser = result.user;
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      showUser(currentUser);
+    }
+  }catch(e){
+    console.log('Server not running');
+  }
+}
+
+async function saveProfile(){
+  if(!currentUser){ location.href='login.html'; return; }
+
+  let name = document.getElementById('name').value.trim();
+  let address = document.getElementById('address').value.trim();
+  if(!name){ alert('Please enter your name'); return; }
+
+  let btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.innerText = 'Saving...';
+
+  try{
+    let res = await fetch('/api/profile/' + currentUser.mobile, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name, address})
+    });
+    let result = await res.json();
+    alert(result.message);
+
+    if(result.success){
+      currentUser = result.user;
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      showUser(currentUser);
+    }
+  }catch(e){
+    alert('Server is not running. Please start node server.js');
+  }
+
+  btn.disabled = false;
+  btn.innerText = 'Save';
+}
+
+function logout(){
+  if(confirm('Do you want to logout?')){
+    localStorage.removeItem('currentUser');
+    alert('Logged out successfully');
+    location.href = 'home.html';
+  }
+}
+
+load();
+</script>
+</body>
+</html>

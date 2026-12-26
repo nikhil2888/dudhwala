@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Orders - DudhWala</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#dfe8df;padding-bottom:80px}
+.app{max-width:430px;margin:0 auto;background:#f6f9f6;min-height:100vh;position:relative;box-shadow:0 0 20px rgba(0,0,0,.12)}
+header{background:#fff;padding:15px 20px}
+.logo{font-weight:800;color:#1a7a3a;font-size:22px;cursor:pointer}
+.container{padding:20px;max-width:500px;margin:auto}
+.card{background:#fff;padding:18px;border-radius:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:15px;margin-top:8px;color:#555;font-size:14px}
+.row b{text-align:right;color:#222}
+.badge{background:#e8f5ec;color:#1a7a3a;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.badge.paused{background:#ffebee;color:#d32f2f}
+.btn{width:100%;padding:14px;background:#1a7a3a;color:#fff;border:none;border-radius:12px;font-weight:700;margin-top:15px;cursor:pointer}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin:18px 0 12px}
+.cal-head button{width:32px;height:32px;border-radius:50%;border:1px solid #1a7a3a;background:#fff;color:#1a7a3a;font-weight:800;cursor:pointer}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-day-name{font-size:11px;color:#888;font-weight:700;padding:4px 0}
+.cal-cell{aspect-ratio:1;border-radius:10px;background:#f6f9f6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;position:relative;color:#888}
+.cal-cell small{font-size:14px;line-height:16px}
+.cal-cell.delivered{background:#e8f5ec;color:#1a7a3a;font-weight:700}
+.cal-cell.skipped{background:#ffebee;color:#d32f2f}
+.cal-cell.upcoming{background:#fff8e1;color:#e65100;font-weight:700}
+.cal-cell.today{border:2px solid #1a7a3a}
+.cal-cell.empty{background:transparent}
+.cal-cell .extra{position:absolute;top:2px;right:4px;font-size:9px;background:#f5a623;color:#fff;padding:1px 4px;border-radius:8px;font-weight:800}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:#555}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee;z-index:10}
+.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
+.bottom .active{color:#1a7a3a;font-weight:800}
+.bottom span{font-size:20px;display:block}
+@media(max-width:430px){body{background:#f6f9f6}.app{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <script src="bell.js"></script>
+<header><div class="logo" onclick="location.href='home.html'">← DudhWala</div></header>
+
+<div class="container">
+  <h2 style="margin-bottom:15px">My Orders</h2>
+  <div id="list">Loading...</div>
+</div>
+
+<div class="bottom">
+  <div onclick="location.href='home.html'"><span>🏠</span>Home</div>
+  <div onclick="location.href='my-subscription.html'"><span>🔄</span>Subscription</div>
+  <div class="active"><span>📦</span>Orders</div>
+  <div onclick="location.href='profile.html'"><span>👤</span>Profile</div>
+</div>
+</div>
+
+<script>
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let calDate = new Date();
+
+function localDateStr(d){
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+function isDeliveryDay(s, date, start){
+  let diffDays = Math.floor((date - start) / 86400000);
+  if(diffDays < 0) return false;
+  if(s.plan === 'daily') return true;
+  if(s.plan === 'alternate') return diffDays % 2 === 0;
+  if(s.plan === 'weekly') return diffDays % 7 === 0;
+  return true;
+}
+
+function calendarHtml(s, deliveries){
+  let year = calDate.getFullYear();
+  let month = calDate.getMonth();
+  let monthName = calDate.toLocaleDateString('en-IN',{month:'long', year:'numeric'});
+
+  let start = s.startDate ? new Date(s.startDate) : new Date();
+  start.setHours(0,0,0,0);
+  let today = new Date(); today.setHours(0,0,0,0);
+  let tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+
+  let firstDay = new Date(year, month, 1).getDay();
+  let totalDays = new Date(year, month+1, 0).getDate();
+
+  let html = `
+    <div class="cal-head">
+      <button onclick="changeMonth(-1)">‹</button>
+      <b>${monthName}</b>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div>
+      <div class="cal-day-name">Tue</div><div class="cal-day-name">Wed</div>
+      <div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div>
+      <div class="cal-day-name">Sat</div>`;
+
+  for(let i=0; i<firstDay; i++) html += '<div class="cal-cell empty"></div>';
+
+  for(let day=1; day<=totalDays; day++){
+    let date = new Date(year, month, day);
+    let delivery = isDeliveryDay(s, date, start);
+    let isTomorrow = date.getTime() === tomorrow.getTime();
+    if(isTomorrow && s.extraTomorrow) delivery = true;
+
+    let dateStr = localDateStr(date);
+    let record = deliveries.find(d => d.date === dateStr);
+
+    let cls = '', icon = '';
+
+    if(record){
+      if(record.status === 'DELIVERED'){ cls = 'delivered'; icon = '✓'; }
+      else { cls = 'skipped'; icon = '✕'; }
+    } else if(date < start){
+      cls = ''; icon = '';
+    } else if(date > today){
+      if(delivery){ cls = 'upcoming'; icon = '⏳'; }
+      else { cls = 'skipped'; icon = '✕'; }
+    } else {
+      cls = ''; icon = '•';
+    }
+
+    let todayCls = date.getTime() === today.getTime() ? ' today' : '';
+    let extraBadge = isTomorrow && s.extraTomorrow ? `<span class="extra">+${s.extraTomorrow}</span>` : '';
+
+    html += `<div class="cal-cell ${cls}${todayCls}">${extraBadge}${day}<small>${icon}</small></div>`;
+  }
+
+  html += `</div>
+    <div class="legend">
+      <span>🟩 ✓ Delivered</span>
+      <span>🟥 ✕ Not Delivered</span>
+      <span>🟨 ⏳ Upcoming</span>
+      <span>• Not Marked</span>
+    </div>`;
+
+  return html;
+}
+
+function changeMonth(n){
+  calDate.setMonth(calDate.getMonth() + n);
+  load();
+}
+
+async function load(){
+  if(!currentUser){
+    document.getElementById('list').innerHTML = `
+      <div class="card" style="text-align:center;color:#888">
+        🔐<br><br>Please login to see your orders.
+        <button class="btn" onclick="localStorage.setItem('redirectAfterLogin','orders.html');location.href='login.html'">Login →</button>
+      </div>`;
+    return;
+  }
+
+  try{
+    let subRes = await fetch('/api/my-subscription/' + currentUser.mobile);
+    let s = (await subRes.json()).subscription;
+
+    let delRes = await fetch('/api/deliveries/' + currentUser.mobile);
+    let deliveries = (await delRes.json()).deliveries || [];
+
+    let orderRes = await fetch('/api/orders/' + currentUser.mobile);
+    let orders = (await orderRes.json()).orders || [];
+
+    let html = '';
+
+    if(s){
+      let todayStr = localDateStr(new Date());
+      let todayRecord = deliveries.find(d => d.date === todayStr);
+      let deliveredCount = deliveries.filter(d => d.status === 'DELIVERED').length;
+      let notCount = deliveries.filter(d => d.status === 'NOT_DELIVERED').length;
+
+      html += `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between">
+          <b>🥛 ${s.milk} Subscription</b>
+          <span class="badge ${s.status==='PAUSED'?'paused':''}">${s.status}</span>
+        </div>
+        <div class="row"><span>Plan</span><b>${s.plan}</b></div>
+        <div class="row"><span>Quantity</span><b>${s.qty} Pouch / day</b></div>
+        <div class="row"><span>Monthly Bill</span><b style="color:#1a7a3a">${s.total}</b></div>
+        ${s.extraTomorrow ? `<div class="row"><span>Extra Tomorrow</span><b style="color:#e65100">+${s.extraTomorrow} Pouch</b></div>` : ''}
+        <div class="row"><span>Aajchi Delivery</span>
+          <b style="color:${todayRecord ? (todayRecord.status==='DELIVERED'?'#1a7a3a':'#d32f2f') : '#e65100'}">
+            ${todayRecord ? (todayRecord.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered') : '⏳ Not Marked'}
+          </b>
+        </div>
+        <div class="row"><span>✓ Total Delivered</span><b style="color:#1a7a3a">${deliveredCount}</b></div>
+        <div class="row"><span>✕ Total Not Delivered</span><b style="color:#d32f2f">${notCount}</b></div>
+        ${calendarHtml(s, deliveries)}
+      </div>`;
+    }
+
+    orders.slice().reverse().forEach(o => {
+      let itemsHtml = o.items.map(i =>
+        `<div class="row"><span>${i.name} x ${i.qty}</span><b>₹${i.total}</b></div>`
+      ).join('');
+      html += `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between">
+          <b>🛒 Cart Order</b><span class="badge">${o.status}</span>
+        </div>
+        ${itemsHtml}
+        <div class="row"><span>Total</span><b style="color:#1a7a3a">${o.total}</b></div>
+      </div>`;
+    });
+
+    if(!html){
+      html = `<div class="card" style="text-align:center;color:#888">
+        📦<br><br>No orders yet.
+        <button class="btn" onclick="location.href='index.html'">Subscribe Now →</button>
+      </div>`;
+    }
+
+    document.getElementById('list').innerHTML = html;
+  }catch(e){
+    document.getElementById('list').innerHTML = '<div class="card">Server is not running. Please start node server.js</div>';
+  }
+}
+load();
+</script>
+</body>
+</html>

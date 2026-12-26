@@ -24,10 +24,10 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           mkdir -p www
-          cp *.html *.css *.js www/ 2>/dev/null || true
+          cp -r public/* www/ 2>/dev/null || true
+          find . -name "*.html" -exec cp {} www/ \;
+          ls www/
           cp www/home.html www/index.html
-          cp -r assets www/ 2>/dev/null || true
-          cp -r images www/ 2>/dev/null || true
           npx cap init DudhWala com.dudhwala.app --web-dir=www
       - name: Add Android
         run: |

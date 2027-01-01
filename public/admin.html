@@ -42,6 +42,8 @@
 .card-head .badge{flex:none}
 .badge.delivered{background:#e3f0fb;color:#1565c0}
 .badge.placed{background:#fdf0d8;color:#8a5a00}
+.badge.registered{background:var(--sage);color:var(--green-800)}
+.badge.sub-only{background:#fdf0d8;color:#8a5a00}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions .small-btn{margin:0;display:inline-flex;align-items:center;gap:6px;padding:11px 15px}
 .actions .small-btn svg{width:15px;height:15px}
@@ -291,6 +293,26 @@ function num(v){let n=parseFloat(str(v).replace(/[^0-9.\-]/g,''));return isNaN(n
 function parseMoney(v){if(typeof v==='number')return isNaN(v)?0:v;let m=str(v).replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0;}
 function fmtMoney(v){return '₹'+Math.round(num(v)).toLocaleString('en-IN');}
 function matchesSearch(item,search){return str(item&&item.name).toLowerCase().includes(search)||str(item&&item.mobile).toLowerCase().includes(search);}
+function mergedCustomers(){
+let map=new Map();let seq=0;
+function keyFor(mobile){let m=str(mobile).trim();return m?'m:'+m:'x:'+(seq++);}
+arr(data.users).forEach(u=>{
+ let mobile=str(u.mobile).trim();let key=keyFor(mobile);
+ if(!map.has(key))map.set(key,{name:str(u.name),mobile:mobile,address:str(u.address),type:'Registered',registered:true});
+});
+arr(data.subscriptions).forEach(sub=>{
+ let mobile=str(sub.mobile).trim();let key=mobile?'m:'+mobile:keyFor(mobile);
+ if(map.has(key)){
+  let c=map.get(key);
+  if(!str(c.name).trim())c.name=str(sub.name);
+  if(!str(c.address).trim())c.address=str(sub.address);
+ }else{
+  map.set(key,{name:str(sub.name),mobile:mobile,address:str(sub.address),type:'Subscription only',registered:false});
+ }
+});
+return Array.from(map.values()).map(c=>Object.assign({},c,{
+ subscriptions:arr(data.subscriptions).filter(sub=>c.mobile&&str(sub.mobile).trim()===c.mobile).length
+}));}
 function todaySubs(){return arr(data.subscriptions).filter(isDeliveryToday);}
 function deliveryStatus(s){let r=subDeliveries(s).find(d=>d.date===localDateStr());return r?str(r.status):'PENDING';}
 function statusLabel(status){return status==='DELIVERED'?'Delivered':status==='NOT_DELIVERED'?'Not Delivered':'Pending';}
@@ -302,8 +324,7 @@ function goTab(tab,filter){listFilter=filter||'';viewId=null;viewMobile='';let b
 function attentionData(){
 let paused=arr(data.subscriptions).filter(s=>s.status==='PAUSED');
 let pendingOrders=arr(data.orders).filter(o=>str(o.status).toUpperCase()==='PLACED');
-let subMobiles=new Set(arr(data.subscriptions).map(s=>str(s.mobile)));
-let noSub=arr(data.users).filter(u=>!subMobiles.has(str(u.mobile)));
+let noSub=mergedCustomers().filter(u=>u.registered&&u.subscriptions===0);
 let noAddress=arr(data.subscriptions).filter(s=>s.status!=='CANCELLED'&&!str(s.address).trim());
 return [
  {key:'paused',label:'Paused subscriptions',sub:'Resume karayche aahet ka check kara',count:paused.length,tab:'subs',filter:'paused'},
@@ -352,7 +373,7 @@ function makeCsv(headers,rows){return [headers].concat(rows).map(r=>r.map(csvCel
 function downloadCsv(filename,csv){let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportCsv(kind){
 let date=localDateStr();let csv='';
-if(kind==='customers'){csv=makeCsv(['Name','Mobile','Address','Subscriptions'],arr(data.users).map(u=>[u.name,u.mobile,u.address,arr(data.subscriptions).filter(s=>str(s.mobile)===str(u.mobile)).length]));}
+if(kind==='customers'){csv=makeCsv(['Name','Mobile','Address','Type','Subscriptions'],mergedCustomers().map(u=>[u.name,u.mobile,u.address,u.type,u.subscriptions]));}
 else if(kind==='subscriptions'){csv=makeCsv(['ID','Name','Mobile','Milk','Qty','Plan','Time','Address','Monthly Bill','Status','Start Date','Extra Tomorrow'],arr(data.subscriptions).map(s=>[s.id,s.name,s.mobile,s.milk,s.qty,s.plan,s.time,s.address,s.total,s.status,s.startDate,s.extraTomorrow||0]));}
 else if(kind==='orders'){csv=makeCsv(['ID','Name','Mobile','Address','Items','Total','Status'],arr(data.orders).map(o=>[o.id,o.name,o.mobile,o.address,arr(o.items).map(i=>str(i.name)+' x '+str(i.qty)).join('; '),o.total,o.status]));}
 else if(kind==='deliveries'){csv=makeCsv(['Date','Name','Mobile','Milk','Qty','Status','Subscription ID'],arr(data.deliveries).map(d=>[d.date,d.name,d.mobile,d.milk,d.qty,d.status,d.subId]));}
@@ -421,12 +442,12 @@ return `<button class="back-btn" onclick="viewId=null;render()">← Back</button
 function render(){
 let search=document.getElementById('search').value.toLowerCase();let html='';
 if(viewId){let s=data.subscriptions.find(x=>x.id===viewId);if(s){document.getElementById('list').innerHTML=renderView(s);return;}viewId=null;}
-if(viewMobile){let list=data.subscriptions.filter(x=>x.mobile===viewMobile);document.getElementById('list').innerHTML='<button class="back-btn" onclick="viewMobile=\'\';render()">← Back</button>'+(list.length?list.map(s=>subCard(s,true)).join(''):'<div class="empty">No subscription</div>');return;}
+if(viewMobile){let list=data.subscriptions.filter(x=>str(x.mobile)===str(viewMobile));document.getElementById('list').innerHTML='<button class="back-btn" onclick="viewMobile=\'\';render()">← Back</button>'+(list.length?list.map(s=>subCard(s,true)).join(''):'<div class="empty">No subscription</div>');return;}
 if(currentTab==='prices'){document.getElementById('list').innerHTML='<div class="card">Loading prices...</div>';loadPrices();return;}
 if(currentTab==='today'){let list=filteredToday(search);let cards=list.length?list.map(s=>{let record=subDeliveries(s).find(d=>d.date===localDateStr());return `<div class="card"><div class="card-head"><b>${esc(s.name)}</b><span class="badge ${badgeCls(s.status)}">${esc(s.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(s.mobile)}</b></div><div class="row"><span>Milk</span><b>${esc(s.milk)} x ${esc(s.qty)} Pouch</b></div><div class="row"><span>Plan</span><b>${esc(s.plan)} • ${esc(s.time)}</b></div><div class="row"><span>Address</span><b>${esc(s.address)}</b></div><div class="status-line"><span>Delivery Status</span><b class="${record?(record.status==='DELIVERED'?'ok':'bad'):'warn'}">${record?(record.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered'):'Not Marked'}</b></div><div class="mark-row"><button class="mark-yes" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button><button class="mark-no" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button></div><div class="actions"><button class="small-btn" onclick="viewSub(${s.id})">View</button>${callBtn(s.mobile)}${waBtn(s.mobile)}${reminderBtn(s)}</div></div>`;}).join(''):'<div class="empty">Ya filter madhe delivery nahi</div>';html=insightsHtml()+attentionHtml()+todayToolsHtml()+cards;}
 if(currentTab==='subs'){let list=arr(data.subscriptions).filter(s=>matchesSearch(s,search));if(listFilter==='paused')list=list.filter(s=>s.status==='PAUSED');if(listFilter==='noaddress')list=list.filter(s=>s.status!=='CANCELLED'&&!str(s.address).trim());html=list.length?list.map(s=>subCard(s,true)).join(''):'<div class="empty">No subscriptions yet</div>';}
 if(currentTab==='orders'){let list=arr(data.orders).filter(o=>matchesSearch(o,search));if(listFilter==='placed')list=list.filter(o=>str(o.status).toUpperCase()==='PLACED');html=list.length?list.slice().reverse().map(o=>`<div class="card"><div class="card-head"><b>${esc(o.name)}</b><span class="badge ${badgeCls(o.status)}">${esc(o.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(o.mobile)}</b></div><div class="row"><span>Address</span><b>${esc(o.address)}</b></div>${arr(o.items).map(i=>`<div class="row"><span>${esc(i.name)} x ${esc(i.qty)}</span><b>₹${esc(i.total)}</b></div>`).join('')}<div class="row"><span>Total</span><b class="ok">${esc(o.total)}</b></div><div class="actions"><button class="small-btn btn-blue" onclick="changeOrder(${o.id},'DELIVERED')">✓ Delivered</button><button class="small-btn btn-red-soft" onclick="changeOrder(${o.id},'CANCELLED')">Cancel</button><button class="small-btn btn-red" onclick="deleteOrder(${o.id})">Delete</button>${callBtn(o.mobile)}${waBtn(o.mobile)}</div></div>`).join(''):'<div class="empty">No cart orders yet</div>';}
-if(currentTab==='users'){let list=arr(data.users).filter(u=>matchesSearch(u,search));if(listFilter==='nosub'){let sm=new Set(arr(data.subscriptions).map(x=>str(x.mobile)));list=list.filter(u=>!sm.has(str(u.mobile)));}html=list.length?list.map(u=>{let userSubs=data.subscriptions.filter(s=>s.mobile===u.mobile);return `<div class="card"><div class="card-head"><b>${esc(u.name)}</b></div><div class="row"><span>Mobile</span><b>${esc(u.mobile)}</b></div><div class="row"><span>Address</span><b>${esc(u.address)}</b></div><div class="row"><span>Subscriptions</span><b>${userSubs.length}</b></div><div class="actions">${userSubs.length?`<button class="small-btn btn-solid" onclick="viewUser('${escJs(u.mobile)}')">View (${userSubs.length})</button>`:''}${callBtn(u.mobile)}${waBtn(u.mobile)}<button class="small-btn btn-red" onclick="deleteUser('${escJs(u.mobile)}','${escJs(u.name)}')">Delete Customer</button></div></div>`;}).join(''):'<div class="empty">No customers yet</div>';}
+if(currentTab==='users'){let list=mergedCustomers().filter(u=>matchesSearch(u,search));if(listFilter==='nosub'){list=list.filter(u=>u.registered&&u.subscriptions===0);}html=list.length?list.map(u=>{return `<div class="card"><div class="card-head"><b>${esc(u.name)}</b><span class="badge ${u.registered?'registered':'sub-only'}">${esc(u.type)}</span></div><div class="row"><span>Mobile</span><b>${esc(u.mobile)}</b></div><div class="row"><span>Address</span><b>${esc(u.address)}</b></div><div class="row"><span>Subscriptions</span><b>${u.subscriptions}</b></div><div class="actions">${u.subscriptions?`<button class="small-btn btn-solid" onclick="viewUser('${escJs(u.mobile)}')">View (${u.subscriptions})</button>`:''}${callBtn(u.mobile)}${waBtn(u.mobile)}<button class="small-btn btn-red" onclick="deleteUser('${escJs(u.mobile)}','${escJs(u.name)}')">Delete Customer</button></div></div>`;}).join(''):'<div class="empty">No customers yet</div>';}
 if(currentTab==='history'){let list=arr(data.deliveries).filter(d=>matchesSearch(d,search));let delivered=list.filter(d=>d.status==='DELIVERED').length;let notDelivered=list.filter(d=>d.status==='NOT_DELIVERED').length;let summary=`<div class="card"><div class="row" style="margin-top:0"><span>✓ Total Delivered</span><b class="ok">${delivered}</b></div><div class="row"><span>✕ Total Not Delivered</span><b class="bad">${notDelivered}</b></div></div>`;let historyHtml=list.slice().reverse().map(d=>`<div class="card"><div class="history-line"><span><b>${esc(d.name)}</b><br><small>${new Date(d.date).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})} • ${esc(d.milk)} x ${esc(d.qty)} Pouch</small></span>${d.status==='DELIVERED'?'<span class="badge">✓ Delivered</span>':'<span class="badge cancelled">✕ Not Delivered</span>'}</div></div>`).join('');html=exportHtml()+summary+(historyHtml||'<div class="empty">Admin ne ajun delivery mark keli nahi</div>');}
 document.getElementById('list').innerHTML=html;}
 async function loadPrices(){try{let res=await adminFetch(API+'/api/products');let products=(await res.json()).products||[];document.getElementById('list').innerHTML=products.map(p=>`<div class="card"><div class="price-line"><div><b>${esc(p.name)}</b><br><small class="hint">${esc(p.desc)}</small></div><div class="price-edit"><b>₹</b><input id="price-${p.id}" type="number" value="${esc(p.price)}" aria-label="Price for ${esc(p.name)}"><button class="small-btn btn-solid" onclick="savePrice(${p.id})">Save</button></div></div></div>`).join('');}catch(e){document.getElementById('list').innerHTML='<div class="card">Server var /api/products nahi.</div>';}}
@@ -439,7 +460,7 @@ async function deleteSub(id){if(!confirm('Delete this subscription permanently?'
 async function deleteUser(mobile,name){if(!confirm('Delete customer '+name+'? His subscriptions will also be deleted.'))return;let res=await adminFetch(API+'/api/admin/user/'+mobile,{method:'DELETE'});alert((await res.json()).message);load();}
 async function changeOrder(id,status){let res=await adminFetch(API+'/api/admin/order/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});alert((await res.json()).message);load();}
 async function deleteOrder(id){if(!confirm('Delete this order permanently?'))return;let res=await adminFetch(API+'/api/admin/order/'+id,{method:'DELETE'});alert((await res.json()).message);load();}
-async function load(){try{let res=await adminFetch(API+'/api/admin/stats');data=await res.json();data.users=arr(data.users);data.subscriptions=arr(data.subscriptions);data.orders=arr(data.orders);data.deliveries=arr(data.deliveries);data.products=arr(data.products);document.getElementById('totalUsers').innerText=data.totalUsers!=null?data.totalUsers:data.users.length;document.getElementById('activeSubs').innerText=data.activeSubscriptions!=null?data.activeSubscriptions:data.subscriptions.filter(s=>s.status==='ACTIVE').length;document.getElementById('totalOrders').innerText=data.totalOrders!=null?data.totalOrders:data.orders.length;document.getElementById('todayDelivery').innerText=data.subscriptions.filter(isDeliveryToday).length;render();}catch(e){if(e&&e.message==='unauthorized')return;document.getElementById('list').innerHTML='<div class="card">Server is not running. Please start node server.js</div>';}}
+async function load(){try{let res=await adminFetch(API+'/api/admin/stats');data=await res.json();data.users=arr(data.users);data.subscriptions=arr(data.subscriptions);data.orders=arr(data.orders);data.deliveries=arr(data.deliveries);data.products=arr(data.products);document.getElementById('totalUsers').innerText=mergedCustomers().length;document.getElementById('activeSubs').innerText=data.activeSubscriptions!=null?data.activeSubscriptions:data.subscriptions.filter(s=>s.status==='ACTIVE').length;document.getElementById('totalOrders').innerText=data.totalOrders!=null?data.totalOrders:data.orders.length;document.getElementById('todayDelivery').innerText=data.subscriptions.filter(isDeliveryToday).length;render();}catch(e){if(e&&e.message==='unauthorized')return;document.getElementById('list').innerHTML='<div class="card">Server is not running. Please start node server.js</div>';}}
 initAdmin();
 </script>
 </body>

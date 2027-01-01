@@ -113,9 +113,20 @@ function changeMonth(n){
   load();
 }
 
+// Paneer was removed from the shop: old orders keep showing it in history,
+// but reorder must not add it back to the cart.
+function isRemovedItem(it){
+  return it.id == 4 || /paneer|panner/i.test(it.name || '');
+}
 async function reorder(orderId){
   let order = lastOrders.find(o => o.id == orderId);
   if(!order) return;
+  let available = (order.items || []).filter(it => !isRemovedItem(it));
+  if(available.length === 0){
+    showToast('These items are no longer available');
+    return;
+  }
+  let skipped = available.length < (order.items || []).length;
   let cart = {};
   if(currentUser){
     try{
@@ -127,7 +138,8 @@ async function reorder(orderId){
   } else {
     cart = JSON.parse(localStorage.getItem('cart') || '{}');
   }
-  (order.items || []).forEach(it => { cart[it.id] = (cart[it.id] || 0) + it.qty; });
+  delete cart[4];
+  available.forEach(it => { cart[it.id] = (cart[it.id] || 0) + it.qty; });
   if(currentUser){
     try{
       await fetch(API + '/api/cart/' + currentUser.mobile, {
@@ -139,7 +151,7 @@ async function reorder(orderId){
   } else {
     localStorage.setItem('cart', JSON.stringify(cart));
   }
-  showToast('Items added to cart');
+  showToast(skipped ? 'Items added to cart (some items are no longer available)' : 'Items added to cart');
   setTimeout(() => location.href = 'cart.html', 600);
 }
 

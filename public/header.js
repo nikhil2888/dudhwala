@@ -46,6 +46,11 @@
   // Initial badge from guest cart; logged-in pages refresh it from the server.
   try {
     var guestCart = JSON.parse(localStorage.getItem('cart') || '{}');
+    // Product id 4 was removed from the shop; drop it from saved carts.
+    if (guestCart[4] != null) {
+      delete guestCart[4];
+      localStorage.setItem('cart', JSON.stringify(guestCart));
+    }
     window.setCartCount(Object.values(guestCart).reduce(function (a, b) { return a + b; }, 0));
   } catch (e) { /* ignore */ }
 

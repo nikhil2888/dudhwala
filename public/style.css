@@ -122,7 +122,7 @@ input:disabled{background:#f4ecd9;color:var(--muted)}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .section-head h3{font-size:20px;letter-spacing:-.4px}
 .section-head span{color:var(--green-700);font-weight:900;font-size:13px}
-.cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .cat{min-width:0;overflow:hidden;background:var(--white);border:1.5px solid #eee3cd;border-radius:19px;padding:10px 2px 9px;text-align:center;
   font-size:11px;font-weight:850;cursor:pointer;color:var(--ink)}
 .cat span{display:block;height:40px;border-radius:13px;overflow:hidden;margin-bottom:6px;background:var(--sage)}

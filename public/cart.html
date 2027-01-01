@@ -38,10 +38,22 @@ let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
 let products = [
   {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg'},
   {id:2, name:'Buffalo Milk Pouch', desc:'500ml • Creamy', price:40, img:'buffalo-milk.jpg'},
-  {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg'},
-  {id:4, name:'Soft Paneer', desc:'200g • Fresh', price:85, img:'soft-panner.jpg'}
+  {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg'}
 ];
 let cart = {};
+// Paneer was removed from the shop (old orders still show it). Filter it
+// out of server products and any saved cart so it can't be purchased.
+let removedIds = {4:true};
+function isRemovedProduct(p){
+  return /paneer|panner/i.test((p.name || '') + ' ' + (p.cat || '') + ' ' + (p.img || ''));
+}
+async function pruneCart(){
+  let changed = false;
+  Object.keys(cart).forEach(id => {
+    if(removedIds[id]){ delete cart[id]; changed = true; }
+  });
+  if(changed) await saveCart();
+}
 
 function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
@@ -60,7 +72,9 @@ async function loadProducts(){
   try{
     let res = await fetch(API + '/api/products');
     let serverProducts = (await res.json()).products || [];
-    if(serverProducts.length) products = serverProducts;
+    serverProducts.forEach(p => { if(isRemovedProduct(p)) removedIds[p.id] = true; });
+    let visible = serverProducts.filter(p => !isRemovedProduct(p));
+    if(visible.length) products = visible;
   }catch(e){ /* keep fallback prices */ }
 }
 
@@ -83,6 +97,7 @@ async function loadCart(){
   } else {
     cart = JSON.parse(localStorage.getItem('cart') || '{}');
   }
+  await pruneCart();
   render();
 }
 
@@ -109,7 +124,7 @@ function render(){
   let html = '', total = 0;
   Object.entries(cart).forEach(([id, qty]) => {
     let p = products.find(x => x.id == id);
-    if(!p) return;
+    if(!p || removedIds[id] || isRemovedProduct(p)) return;
     total += p.price * qty;
     html += '<div class="cart-line">'
       + '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '">'
@@ -142,7 +157,8 @@ async function changeQty(id, n){
 }
 
 async function order(){
-  if(Object.keys(cart).length === 0){ showToast('Your cart is empty'); return; }
+  await pruneCart();
+  if(Object.keys(cart).length === 0){ showToast('Your cart is empty'); render(); return; }
   if(!currentUser){
     localStorage.setItem('redirectAfterLogin','cart.html');
     location.href = 'login.html';
@@ -152,10 +168,11 @@ async function order(){
   btn.disabled = true;
   btn.innerText = 'Placing order...';
 
-  let items = Object.entries(cart).map(([id, qty]) => {
-    let p = products.find(x => x.id == id);
-    return {id:p.id, name:p.name, price:p.price, qty, total:p.price * qty};
-  });
+  let items = Object.entries(cart)
+    .map(([id, qty]) => ({p: products.find(x => x.id == id), qty}))
+    .filter(x => x.p && !removedIds[x.p.id] && !isRemovedProduct(x.p))
+    .map(x => ({id:x.p.id, name:x.p.name, price:x.p.price, qty:x.qty, total:x.p.price * x.qty}));
+  if(items.length === 0){ showToast('Your cart is empty'); render(); return; }
   let total = items.reduce((sum, i) => sum + i.total, 0);
 
   try{

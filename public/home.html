@@ -30,7 +30,7 @@
 
   <label class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-    <input id="searchInput" type="search" placeholder="Search milk, curd, paneer…" aria-label="Search products">
+    <input id="searchInput" type="search" placeholder="Search milk, curd…" aria-label="Search products">
   </label>
 
   <div class="section">
@@ -40,7 +40,6 @@
       <button class="cat" data-cat="cow"><span><img src="cow-milk.jpg" alt="Cow milk"></span>Cow Milk</button>
       <button class="cat" data-cat="buffalo"><span><img src="buffalo-milk.jpg" alt="Buffalo milk"></span>Buffalo Milk</button>
       <button class="cat" data-cat="curd"><span><img src="fresh-curd.jpg" alt="Fresh curd"></span>Fresh Curd</button>
-      <button class="cat" data-cat="paneer"><span><img src="soft-panner.jpg" alt="Soft paneer"></span>Paneer</button>
     </div>
   </div>
 
@@ -95,26 +94,41 @@ if(currentUser && currentUser.name){
   else { picEl.innerText = currentUser.name.trim().charAt(0).toUpperCase(); }
 }
 
-// Server products use cat: cow | buffalo | other. Split "other" into
-// curd/paneer on the client so both get their own category filter.
+// Paneer was removed from the shop (old orders still show it). Filter it
+// out of server results too, since the backend DB may still contain it.
+let removedIds = {4:true};
+function isRemovedProduct(p){
+  return /paneer|panner/i.test((p.name || '') + ' ' + (p.cat || '') + ' ' + (p.img || ''));
+}
+function pruneCart(){
+  let changed = false;
+  Object.keys(cart).forEach(id => {
+    if(removedIds[id]){ delete cart[id]; changed = true; }
+  });
+  if(changed) saveCart();
+  return changed;
+}
+
+// Server products use cat: cow | buffalo | other ("other" = curd).
 function clientCat(p){
   if(p.cat === 'cow' || p.cat === 'buffalo') return p.cat;
-  if(p.id === 4 || /paneer|panner/i.test(p.name)) return 'paneer';
   return 'curd';
 }
 
 async function loadProducts(){
   try{
     let res = await fetch(API + '/api/products');
-    products = (await res.json()).products || [];
+    let serverProducts = (await res.json()).products || [];
+    serverProducts.forEach(p => { if(isRemovedProduct(p)) removedIds[p.id] = true; });
+    products = serverProducts.filter(p => !isRemovedProduct(p));
   }catch(e){
     products = [
       {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg', cat:'cow'},
       {id:2, name:'Buffalo Milk Pouch', desc:'500ml • Creamy', price:40, img:'buffalo-milk.jpg', cat:'buffalo'},
-      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'},
-      {id:4, name:'Soft Paneer', desc:'200g • Fresh', price:85, img:'soft-panner.jpg', cat:'other'}
+      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'}
     ];
   }
+  pruneCart();
   render();
 }
 
@@ -138,7 +152,7 @@ function render(){
           + '<h4>' + esc(p.name) + '</h4><p>' + esc(p.desc) + '</p>'
           + '<div class="price-row"><b>₹' + p.price + '</b>' + btn + '</div></article>';
       }).join('')
-    : '<div class="empty" style="grid-column:1/-1">No products match your search.<br>Try “milk”, “curd” or “paneer”.</div>';
+    : '<div class="empty" style="grid-column:1/-1">No products match your search.<br>Try “milk” or “curd”.</div>';
   updateCartCount();
 }
 
@@ -155,6 +169,7 @@ document.getElementById('searchInput').addEventListener('input', e => {
 });
 
 function addToCart(id){
+  if(removedIds[id]) return;
   // Milk is subscription-only (existing business rule) — go to subscribe flow.
   if(id === 1 || id === 2){ goSubscribe(); return; }
   cart[id] = 1;
@@ -195,6 +210,7 @@ async function loadCartFromServer(){
       localStorage.removeItem('cart');
       await saveCart();
     }
+    pruneCart();
     render();
   }catch(e){ console.log('Server not running'); }
 }

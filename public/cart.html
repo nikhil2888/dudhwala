@@ -33,7 +33,7 @@
 
 <script src="header.js"></script>
 <script>
-var API = 'https://dudhwala-0cw2.onrender.com';
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
 let products = [
   {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg'},

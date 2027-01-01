@@ -70,7 +70,7 @@
 
 <script src="header.js"></script>
 <script>
-var API = 'https://dudhwala-0cw2.onrender.com';
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 if(!localStorage.getItem('currentUser')){
   localStorage.setItem('redirectAfterLogin','index.html');
   location.href = 'login.html';

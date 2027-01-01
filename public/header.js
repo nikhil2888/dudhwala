@@ -2,7 +2,7 @@
 // Preserves: currentUser, savedLocation, liveLocation,
 // seenNoti_<mobile>, clearedNoti_<mobile>, GET /api/deliveries/:mobile
 (function () {
-  var API = 'https://dudhwala-0cw2.onrender.com';
+  var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
   var currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
   var host = document.getElementById('header');
   if (!host) return;

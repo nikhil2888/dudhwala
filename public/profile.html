@@ -74,7 +74,7 @@
 
 <script src="header.js"></script>
 <script>
-var API = 'https://dudhwala-0cw2.onrender.com';
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
 let prefs = JSON.parse(localStorage.getItem('dudhwalaPrefs') || '{"morningReminder":true,"offers":true,"doorstep":false}');
 let helpOpen = -1;

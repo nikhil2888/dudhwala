@@ -6,7 +6,7 @@
   if (document.getElementById('bellBtn')) return;
   var currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
   if (!currentUser) return;
-  var API = 'https://dudhwala-0cw2.onrender.com';
+  var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 
   var style = document.createElement('style');
   style.innerHTML =

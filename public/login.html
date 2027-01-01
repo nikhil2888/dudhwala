@@ -50,7 +50,7 @@
 </div>
 
 <script>
-var API = 'https://dudhwala-0cw2.onrender.com';
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 let mode = 'login';
 
 let toastTimer;

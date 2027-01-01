@@ -218,7 +218,7 @@ button.insight{cursor:pointer;width:100%}
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-const API='https://dudhwala-0cw2.onrender.com';
+const API=(window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 
 const ADMIN_TOKEN_KEY='dudhwalaAdminToken',ADMIN_EXP_KEY='dudhwalaAdminTokenExp';
 function getAdminToken(){

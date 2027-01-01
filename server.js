@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 app.use(cors());
@@ -38,6 +39,80 @@ function readDB(){
 function writeDB(db){
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 }
+
+
+// ---------- ADMIN AUTH ----------
+// Password fakt Render environment variable madhun yeto. Code madhe password nahi.
+const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const loginAttempts = new Map(); // ip -> {count, resetAt}
+
+function adminSigningKey(){
+  const secret = process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || '';
+  return crypto.createHash('sha256').update('dudhwala-admin:' + secret).digest();
+}
+function base64url(input){
+  return Buffer.from(input).toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function signAdminToken(exp){
+  const payload = base64url(JSON.stringify({role:'admin', exp}));
+  const sig = crypto.createHmac('sha256', adminSigningKey()).update(payload).digest('base64')
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return payload + '.' + sig;
+}
+function verifyAdminToken(token){
+  if(!process.env.ADMIN_PASSWORD || !token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if(parts.length !== 2) return false;
+  const expected = crypto.createHmac('sha256', adminSigningKey()).update(parts[0]).digest('base64')
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const a = Buffer.from(parts[1]); const b = Buffer.from(expected);
+  if(a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try{
+    const payload = JSON.parse(Buffer.from(parts[0].replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString('utf8'));
+    return payload.role === 'admin' && typeof payload.exp === 'number' && payload.exp > Date.now();
+  }catch(e){ return false; }
+}
+function requireAdmin(req, res, next){
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if(!verifyAdminToken(token)){
+    return res.status(401).json({success:false, message:'Unauthorized'});
+  }
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  if(!process.env.ADMIN_PASSWORD){
+    return res.status(503).json({success:false, message:'Admin password not set on server'});
+  }
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  let attempt = loginAttempts.get(ip);
+  if(!attempt || attempt.resetAt <= now){ attempt = {count:0, resetAt: now + 15*60*1000}; loginAttempts.set(ip, attempt); }
+  if(attempt.count >= 10){
+    return res.status(429).json({success:false, message:'Too many attempts. Try again later.'});
+  }
+  const givenUser = crypto.createHash('sha256').update(String((req.body && req.body.username) || '')).digest();
+  const expectedUser = crypto.createHash('sha256').update(String(process.env.ADMIN_USERNAME || 'admin')).digest();
+  const given = crypto.createHash('sha256').update(String((req.body && req.body.password) || '')).digest();
+  const expected = crypto.createHash('sha256').update(String(process.env.ADMIN_PASSWORD)).digest();
+  const userOk = crypto.timingSafeEqual(givenUser, expectedUser);
+  const passOk = crypto.timingSafeEqual(given, expected);
+  if(!userOk || !passOk){
+    attempt.count++;
+    return res.status(401).json({success:false, message:'Wrong username or password'});
+  }
+  loginAttempts.delete(ip);
+  const exp = now + ADMIN_TOKEN_TTL_MS;
+  res.json({success:true, token: signAdminToken(exp), expiresAt: new Date(exp).toISOString()});
+});
+
+// Saglya /api/admin/* routes (login sodun) password-protected aahet.
+// Customer routes (/api/products, /api/subscribe, cart, order, profile, customer status) open aahet jase aadhi.
+app.use('/api/admin', (req, res, next) => {
+  if(req.method === 'POST' && req.path === '/login') return next();
+  return requireAdmin(req, res, next);
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'home.html'));
@@ -322,6 +397,7 @@ app.delete('/api/admin/delivery/:mobile/:date', (req, res) => {
 app.get('/sw.js', (req,res) => {
   res.sendFile(__dirname + '/public/sw.js');
 });
-app.listen(5000, () => {
-  console.log('Server chalu ahe - http://localhost:5000');
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log('Server chalu ahe - http://localhost:' + PORT);
 });

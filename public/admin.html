@@ -4,92 +4,430 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Panel - DudhWala</title>
+<link rel="stylesheet" href="style.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
-body{background:#f6f9f6;padding-bottom:90px}
-.app{max-width:480px;margin:auto;min-height:100vh}
-.header{background:#fff;padding:14px 16px 10px;position:sticky;top:0;z-index:10}
-.top-row{display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:24px;font-weight:800;color:#1a7a3a}
-.logo span{color:#f5a623}
-.loc{font-size:12px;color:#666;text-align:right}
-.loc b{font-size:13px;color:#222}
-.greet{padding:14px 16px 0;display:flex;align-items:center;gap:12px}
-.avatar{width:46px;height:46px;border-radius:50%;background:#1a7a3a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
-.greet h2{font-size:18px}.greet p{font-size:12px;color:#888;margin-top:2px}
-.container{padding:14px 16px}
-.banner{background:linear-gradient(135deg,#1a7a3a,#2e9e4f);color:#fff;border-radius:18px;padding:18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.banner h3{font-size:20px;line-height:1.2}.banner p{font-size:13px;opacity:.9;margin-top:5px}.banner span{font-size:44px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
-.stat{background:#fff;padding:16px;border-radius:16px;text-align:center;box-shadow:0 2px 8px #0001}
-.stat h2{color:#1a7a3a;font-size:26px}.stat p{color:#888;font-size:12px;margin-top:4px}
-input[type=text]{width:100%;padding:13px;border:1px solid #eee;border-radius:12px;margin-bottom:12px;outline:none}
-.tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
-.tabs button{white-space:nowrap;padding:10px 14px;border:2px solid #eee;background:#fff;border-radius:20px;font-weight:700;cursor:pointer;font-size:13px}
-.tabs button.active{border-color:#1a7a3a;background:#e8f5ec;color:#1a7a3a}
-.card{background:#fff;padding:16px;border-radius:16px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
-.row{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:#555;font-size:14px}
-.row b{text-align:right;color:#222}
-.badge{background:#e8f5ec;color:#1a7a3a;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.badge.paused{background:#ffebee;color:#d32f2f}.badge.delivered{background:#e3f2fd;color:#1565c0}
-.small-btn{padding:9px 13px;border:none;border-radius:20px;font-weight:700;cursor:pointer;margin-top:10px;margin-right:6px;font-size:13px}
-input[type=number]{width:80px;padding:10px;border:1px solid #ddd;border-radius:10px}
-.cal-head{display:flex;justify-content:space-between;align-items:center;margin:18px 0 12px}
-.cal-head button{width:32px;height:32px;border-radius:50%;border:1px solid #1a7a3a;background:#fff;color:#1a7a3a;font-weight:800;cursor:pointer}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
-.cal-day-name{font-size:11px;color:#888;font-weight:700;padding:4px 0}
-.cal-cell{aspect-ratio:1;border-radius:10px;background:#f6f9f6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;cursor:pointer;color:#888}
-.cal-cell.delivered{background:#e8f5ec;color:#1a7a3a;font-weight:700}
-.cal-cell.skipped{background:#ffebee;color:#d32f2f}
-.cal-cell.upcoming{background:#fff8e1;color:#e65100;font-weight:700}
-.cal-cell.today{border:2px solid #1a7a3a}.cal-cell.empty{background:transparent;cursor:default}
-.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;display:flex;justify-content:space-around;padding:10px 0 12px;border-top:1px solid #eee;z-index:20}
-.bottom div{text-align:center;font-size:11px;color:#888;cursor:pointer}
-.bottom div.active{color:#1a7a3a;font-weight:700}.bottom span{display:block;font-size:20px}
+/* Admin dashboard — rebrand extension of style.css */
+.app.admin-app{max-width:880px}
+.admin-head{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:15px 18px 11px;background:rgba(255,248,236,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(234,223,200,.75)}
+.admin-badge{background:var(--amber);color:#4a3200;font-size:11px;font-weight:950;letter-spacing:.1em;
+  padding:6px 12px;border-radius:999px;flex:none}
+.admin-hero{margin:16px 18px 0;border-radius:28px;color:#fff;padding:22px;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,var(--green-900),var(--green-700) 65%,var(--green-400));
+  box-shadow:0 18px 34px rgba(15,81,50,.28);display:flex;justify-content:space-between;align-items:center;gap:14px}
+.admin-hero .eyebrow{color:#ffe9b8;font-size:11px;font-weight:900;letter-spacing:.16em}
+.admin-hero h1{font-size:30px;line-height:1.08;letter-spacing:-.8px;margin:7px 0 6px}
+.admin-hero p{color:#d8f0df;font-weight:650}
+.admin-hero .hero-bottle{flex:none;opacity:.95}
+.admin-hero .hero-bottle svg{width:62px;height:62px;display:block}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 18px 0}
+.stat{min-width:0;background:var(--white);border:1px solid #eee3cd;border-radius:22px;padding:17px 14px;text-align:center}
+.stat svg{width:23px;height:23px;color:var(--green-700);display:block;margin:0 auto 7px}
+.stat h2{color:var(--green-800);font-size:29px;letter-spacing:-.6px;line-height:1}
+.stat p{color:var(--muted);font-size:12px;font-weight:800;margin-top:6px}
+.admin-tools{padding:16px 18px 0}
+.admin-search{background:var(--white);border:1px solid var(--line);border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 17px}
+.admin-search svg{width:19px;height:19px;color:var(--muted);flex:none}
+.admin-search input{border:0;outline:0;background:transparent;width:100%;padding:14px 0;font:inherit;font-weight:650;color:var(--ink)}
+.admin-tabs{display:flex;gap:8px;margin-top:13px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tabs button{flex:none;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:11px 16px;
+  border:1.5px solid var(--line);background:var(--white);border-radius:999px;font-weight:900;cursor:pointer;
+  font-size:13px;color:var(--muted)}
+.admin-tabs button svg{width:16px;height:16px}
+.admin-tabs button.active{border-color:var(--green-700);background:var(--green-700);color:#fff}
+.admin-list{padding:14px 18px 8px}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card-head b{font-size:16px;overflow-wrap:break-word;min-width:0}
+.card-head .badge{flex:none}
+.badge.delivered{background:#e3f0fb;color:#1565c0}
+.badge.placed{background:#fdf0d8;color:#8a5a00}
+.badge.registered{background:var(--sage);color:var(--green-800)}
+.badge.sub-only{background:#fdf0d8;color:#8a5a00}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.actions .small-btn{margin:0;display:inline-flex;align-items:center;gap:6px;padding:11px 15px}
+.actions .small-btn svg{width:15px;height:15px}
+.actions a{text-decoration:none}
+.btn-solid{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+.btn-blue{background:#e3f0fb;color:#1565c0;border-color:#c4dcf2}
+.btn-amber-soft{background:#fdf0d8;color:#8a5a00;border-color:#f3ddae}
+.btn-red-soft{background:#fdeeee;color:var(--danger);border-color:#f0c9c4}
+.btn-red{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-call{background:var(--sage);color:var(--green-800);border-color:var(--sage-2)}
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:var(--white);border:1.5px solid var(--line);
+  color:var(--green-800);padding:10px 16px;border-radius:999px;font-weight:900;font-size:13px;margin-bottom:13px}
+.back-btn svg{width:15px;height:15px}
+.mark-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mark-row button{border:none;border-radius:16px;padding:15px 10px;font-weight:950;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#fff}
+.mark-row button svg{width:17px;height:17px}
+.mark-yes{background:var(--green-700)}
+.mark-no{background:var(--danger)}
+.status-line{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;
+  background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:13px 15px;font-weight:850}
+.status-line b{flex:none}
+.ok{color:var(--green-700)} .bad{color:var(--danger)} .warn{color:#b26a00}
+.cal-cell{cursor:pointer;border:0;font:inherit}
+.price-line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.price-line>div{min-width:0}
+.price-edit{display:flex;gap:7px;align-items:center;flex:none}
+.price-edit input{width:92px;padding:11px 12px;border:1.5px solid var(--line);border-radius:13px;
+  font:inherit;font-weight:800;color:var(--ink);background:var(--white)}
+.price-edit .small-btn{margin:0;padding:12px 17px}
+.history-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.history-line>span{min-width:0;overflow-wrap:break-word}
+.history-line small{color:var(--muted);font-weight:650}
+.history-line .badge{flex:none}
+
+.insights,.attention,.today-tools,.export-box{grid-column:1/-1}
+.insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.insight{background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:13px;min-width:0;text-align:left;font:inherit;color:var(--ink)}
+button.insight{cursor:pointer;width:100%}
+.insight small{display:block;color:var(--muted);font-weight:850;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.insight b{display:block;color:var(--green-800);font-size:20px;margin-top:4px;overflow-wrap:break-word}
+.insight span{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-top:3px;line-height:1.45}
+.progress{height:12px;background:#eee3cd;border-radius:999px;overflow:hidden;margin-top:11px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--green-700),var(--green-400));border-radius:999px;transition:width .3s}
+.progress-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;font-weight:850;font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1.5px solid var(--line);background:var(--white);color:var(--muted);border-radius:999px;padding:9px 14px;font-weight:900;font-size:13px;cursor:pointer}
+.chips button.active{background:var(--green-700);border-color:var(--green-700);color:#fff}
+.tool-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tool-row .small-btn{margin:0;padding:11px 14px;display:inline-flex;align-items:center;gap:6px}
+.tool-row .small-btn svg{width:15px;height:15px}
+.tool-row .small-btn:disabled{opacity:.55;cursor:wait}
+.btn-wa{background:#e4f6e9;color:#128c4a;border-color:#bfe6cc}
+.attention-list{display:grid;gap:9px;margin-top:12px}
+.attention-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;background:#fff8ec;border:1px solid #f3ddae;border-radius:16px;padding:13px 15px;color:var(--ink)}
+.attention-item b{min-width:0}
+.attention-item small{display:block;color:var(--muted);font-weight:700;margin-top:2px}
+.attention-count{flex:none;background:var(--amber);color:#4a3200;border-radius:999px;min-width:34px;text-align:center;padding:6px 10px;font-weight:950}
+.all-clear{margin-top:12px;background:var(--sage);border:1px solid var(--sage-2);color:var(--green-800);border-radius:16px;padding:14px;font-weight:900}
+.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.export-grid button{border:1.5px solid var(--line);background:var(--white);color:var(--green-800);border-radius:15px;padding:13px 10px;font-weight:950;cursor:pointer;font-size:13px}
+.section-title{font-size:17px;color:var(--green-900);letter-spacing:-.3px}
+.section-sub{color:var(--muted);font-weight:700;font-size:13px;margin-top:3px;line-height:1.45}
+#printArea{display:none}
+@media(max-width:430px){.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.insight b{font-size:18px}}
+@media print{
+  body{background:#fff!important}
+  .app{display:none!important}
+  #printArea{display:block!important;color:#111;font-family:Arial,sans-serif;padding:18px}
+  #printArea h1{font-size:22px;margin:0 0 4px}
+  #printArea p{margin:0 0 14px;color:#444}
+  #printArea table{width:100%;border-collapse:collapse;font-size:12px}
+  #printArea th,#printArea td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}
+  #printArea th{background:#eaf6ee}
+}
+
+.login-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:22px 16px}
+.login-card{width:100%;max-width:420px;background:var(--white);border:1px solid #eee3cd;border-radius:28px;padding:28px 24px;box-shadow:0 18px 40px rgba(90,70,20,.12)}
+.login-card .logo-mark{width:58px;height:58px;border-radius:18px;background:var(--green-700);display:grid;place-items:center;margin-bottom:16px}
+.login-card .logo-mark svg{width:38px;height:38px}
+.login-card h1{font-size:27px;letter-spacing:-.6px;color:var(--green-900)}
+.login-card p{color:var(--muted);font-weight:650;margin:7px 0 20px;line-height:1.5}
+.login-field{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:16px;padding:0 8px 0 15px;background:var(--cream)}
+.login-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:15px 0;font:inherit;font-weight:750;color:var(--ink)}
+.login-field button{flex:none;border:0;background:transparent;color:var(--green-700);font-weight:950;padding:10px 8px;cursor:pointer}
+.login-btn{width:100%;border:0;border-radius:16px;background:var(--green-700);color:#fff;padding:16px;font:inherit;font-weight:950;font-size:16px;margin-top:14px;cursor:pointer}
+.login-btn:disabled{opacity:.6;cursor:wait}
+.login-error{display:none;background:#fdeeee;border:1px solid #f0c9c4;color:var(--danger);border-radius:14px;padding:12px 14px;font-weight:800;margin-top:14px;line-height:1.45}
+.login-error.show{display:block}
+.logout-btn{border:1.5px solid var(--line);background:var(--white);color:var(--danger);border-radius:999px;padding:8px 14px;font-weight:950;font-size:12px;cursor:pointer;flex:none}
+.head-actions{display:flex;align-items:center;gap:8px;flex:none}
+@media(min-width:640px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .admin-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .admin-list .card{margin-bottom:0}
+  .admin-list>.back-btn,.admin-list>.empty{grid-column:1/-1;justify-self:start}
+  .admin-list>.empty{justify-self:stretch}
+}
+@media(max-width:430px){
+  .admin-hero,.stats{margin-left:16px;margin-right:16px}
+  .admin-tools,.admin-list{padding-left:16px;padding-right:16px}
+  .admin-hero h1{font-size:26px}
+}
 </style>
 </head>
 <body>
-<div class="app">
-<div class="header"><div class="top-row"><div class="logo">🥛 Dudh<span>Wala</span></div><div class="loc"><b>Pimpri, Pune</b><br>Shanti Nagar</div></div></div>
-<div class="greet"><div class="avatar">A</div><div><h2>Hello, Admin 👋</h2><p>Fresh milk delivered by 6 AM every morning</p></div></div>
-<div class="container">
-<div class="banner"><div><h3>Admin<br>Dashboard</h3><p>Aajchi delivery manage kara →</p></div><span>🥛</span></div>
+
+<div id="loginWrap" class="login-wrap" style="display:none">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="logo-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6h12v7l5 7v32a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7V20l5-7z" fill="#fff8ec"/><path d="M21 36c6-5 10 2 15-1 3-2 5-1 7 1v16a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill="#35a866"/><path d="M26 6h12v5H26z" fill="#f2b84b"/></svg></div>
+    <h1>Admin Login</h1>
+    <p>DudhWala admin dashboard sathi username aani password taka.</p>
+    <div class="login-field" style="margin-bottom:12px">
+      <input type="text" id="adminUsername" placeholder="Username" value="admin" autocomplete="username" required>
+    </div>
+    <div class="login-field">
+      <input type="password" id="adminPassword" placeholder="Admin password" autocomplete="current-password" required>
+      <button type="button" id="togglePassword" aria-label="Show password">Show</button>
+    </div>
+    <button class="login-btn" id="loginBtn" type="submit">Login</button>
+    <div class="login-error" id="loginError" role="alert"></div>
+  </form>
+</div>
+<div class="app admin-app" id="adminApp" style="display:none">
+<header class="admin-head">
+  <div class="brand" onclick="location.href='home.html'" role="link" aria-label="DudhWala home">
+    <div class="logo-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6h12v7l5 7v32a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7V20l5-7z" fill="#fff8ec"/><path d="M21 36c6-5 10 2 15-1 3-2 5-1 7 1v16a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill="#35a866"/><path d="M26 6h12v5H26z" fill="#f2b84b"/></svg></div>
+    <div><div class="logo">Dudh<span>Wala</span></div><div class="brand-tag">FRESH EVERY MORNING</div></div>
+  </div>
+  <div class="head-actions"><span class="admin-badge">ADMIN</span><button type="button" class="logout-btn" onclick="adminLogout()">Logout</button></div>
+</header>
+
+<section class="admin-hero">
+  <div>
+    <div class="eyebrow">HELLO, ADMIN</div>
+    <h1>Admin Dashboard</h1>
+    <p>Aajchi delivery manage kara</p>
+  </div>
+  <div class="hero-bottle"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6h12v7l5 7v32a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7V20l5-7z" fill="#fff8ec"/><path d="M21 36c6-5 10 2 15-1 3-2 5-1 7 1v16a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill="#35a866"/><path d="M26 6h12v5H26z" fill="#f2b84b"/></svg></div>
+</section>
+
 <div class="stats">
-<div class="stat"><h2 id="totalUsers">0</h2><p>Customers</p></div>
-<div class="stat"><h2 id="activeSubs">0</h2><p>Active Subscription</p></div>
-<div class="stat"><h2 id="todayDelivery">0</h2><p>Today's Delivery</p></div>
-<div class="stat"><h2 id="totalOrders">0</h2><p>Cart Orders</p></div>
+  <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3-4.8 6-4.8s5.2 1.6 6 4.8"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 15.5c1.3.7 2.2 2 2.6 4"/></svg><h2 id="totalUsers">0</h2><p>Customers</p></div>
+  <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2.5 4 4-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg><h2 id="activeSubs">0</h2><p>Active Subscription</p></div>
+  <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h12v10h-12z"/><path d="M14.5 10h3.6l3.4 3.4V16h-7"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg><h2 id="todayDelivery">0</h2><p>Today's Delivery</p></div>
+  <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></svg><h2 id="totalOrders">0</h2><p>Cart Orders</p></div>
 </div>
-<input type="text" id="search" placeholder="🔍 Search by name or mobile..." oninput="render()">
-<div class="tabs">
-<button class="active" onclick="showTab(this,'today')">🚚 Today</button>
-<button onclick="showTab(this,'subs')">🔄 Subscriptions</button>
-<button onclick="showTab(this,'orders')">🛒 Orders</button>
-<button onclick="showTab(this,'users')">👥 Customers</button>
-<button onclick="showTab(this,'history')">📅 History</button>
-<button onclick="showTab(this,'prices')">💰 Prices</button>
+
+<div class="admin-tools">
+  <div class="admin-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+    <input type="text" id="search" placeholder="Search by name or mobile..." oninput="render()">
+  </div>
+  <div class="admin-tabs" role="tablist">
+    <button class="active" data-tab="today" onclick="listFilter='';showTab(this,'today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h12v10h-12z"/><path d="M14.5 10h3.6l3.4 3.4V16h-7"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg>Today</button>
+    <button data-tab="subs" onclick="listFilter='';showTab(this,'subs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2.5 4 4-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg>Subscriptions</button>
+    <button data-tab="orders" onclick="listFilter='';showTab(this,'orders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></svg>Orders</button>
+    <button data-tab="users" onclick="listFilter='';showTab(this,'users')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.2 3-4.8 6-4.8s5.2 1.6 6 4.8"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1M18.5 15.5c1.3.7 2.2 2 2.6 4"/></svg>Customers</button>
+    <button data-tab="history" onclick="listFilter='';showTab(this,'history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>History</button>
+    <button data-tab="prices" onclick="listFilter='';showTab(this,'prices')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12M6 8h12M15.5 3.5c0 5-3.4 6.2-7 6.2h3.4c3 0 5 1.7 5 4.3 0 3.4-3 5.5-7.4 5.5L6 21"/></svg>Prices</button>
+  </div>
 </div>
-<div id="list">Loading...</div>
+
+<div id="list" class="admin-list">Loading...</div>
+
+<nav class="bottom" aria-label="Main navigation">
+  <a href="home.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Home</a>
+  <a href="my-subscription.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2.5 4 4-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg>Subscription</a>
+  <a href="orders.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>Orders</a>
+  <a href="admin.html" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>Admin</a>
+</nav>
 </div>
-<div class="bottom">
-<div onclick="location.href='home.html'"><span>🏠</span>Home</div>
-<div onclick="location.href='my-subscription.html'"><span>🔄</span>Subscription</div>
-<div onclick="location.href='orders.html'"><span>📦</span>Orders</div>
-<div class="active"><span>👤</span>Admin</div>
-</div>
-</div>
+<div id="printArea" aria-hidden="true"></div>
+
 <script>
-const API='https://dudhwala-0cw2.onrender.com';
+const API=(window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
+
+const ADMIN_TOKEN_KEY='dudhwalaAdminToken',ADMIN_EXP_KEY='dudhwalaAdminTokenExp';
+function getAdminToken(){
+  let token=sessionStorage.getItem(ADMIN_TOKEN_KEY)||'';
+  let exp=Number(sessionStorage.getItem(ADMIN_EXP_KEY)||0);
+  if(!token||!exp||exp<=Date.now()){clearAdminToken();return '';}
+  return token;}
+function clearAdminToken(){sessionStorage.removeItem(ADMIN_TOKEN_KEY);sessionStorage.removeItem(ADMIN_EXP_KEY);}
+function showLogin(message){
+  document.getElementById('adminApp').style.display='none';
+  document.getElementById('loginWrap').style.display='flex';
+  let err=document.getElementById('loginError');
+  if(message){err.textContent=message;err.classList.add('show');}else{err.textContent='';err.classList.remove('show');}
+  let pw=document.getElementById('adminPassword');if(pw)setTimeout(()=>pw.focus(),50);}
+function showAdmin(){
+  document.getElementById('loginWrap').style.display='none';
+  document.getElementById('adminApp').style.display='';}
+function adminLogout(){clearAdminToken();document.getElementById('adminPassword').value='';showLogin('Logout zala. Punha login kara.');}
+async function adminFetch(url,options){
+  options=options||{};let headers=Object.assign({},options.headers||{});
+  let token=getAdminToken();if(token)headers['Authorization']='Bearer '+token;
+  let res=await fetch(url,Object.assign({},options,{headers}));
+  if(res.status===401&&String(url).includes('/api/admin/')){
+    clearAdminToken();showLogin('Session expire zala. Punha login kara.');
+    throw new Error('unauthorized');}
+  return res;}
+async function adminLogin(event){
+  event.preventDefault();
+  let btn=document.getElementById('loginBtn'),err=document.getElementById('loginError');
+  let username=document.getElementById('adminUsername').value.trim();
+  let password=document.getElementById('adminPassword').value;
+  btn.disabled=true;btn.textContent='Checking...';err.classList.remove('show');
+  try{
+    let res=await fetch(API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    let result={};try{result=await res.json();}catch(e){}
+    if(res.status===503){err.textContent='Admin password server var set nahi. Render Dashboard > Environment madhe ADMIN_PASSWORD set kara aani redeploy kara.';err.classList.add('show');return;}
+    if(res.status===429){err.textContent='Khup attempts zale. Thoda vel thamba aani punha try kara.';err.classList.add('show');return;}
+    if(!res.ok||!result.success||!result.token){err.textContent='Wrong username or password. Punha try kara.';err.classList.add('show');return;}
+    sessionStorage.setItem(ADMIN_TOKEN_KEY,result.token);
+    sessionStorage.setItem(ADMIN_EXP_KEY,String(result.expiresAt?new Date(result.expiresAt).getTime():Date.now()+12*60*60*1000));
+    document.getElementById('adminPassword').value='';
+    showAdmin();load();
+  }catch(e){err.textContent='Server shi connect zala nahi. Internet check karun punha try kara.';err.classList.add('show');}
+  finally{btn.disabled=false;btn.textContent='Login';}}
+function initAdmin(){
+  document.getElementById('loginForm').addEventListener('submit',adminLogin);
+  document.getElementById('togglePassword').addEventListener('click',function(){
+    let pw=document.getElementById('adminPassword');let show=pw.type==='password';
+    pw.type=show?'text':'password';this.textContent=show?'Hide':'Show';
+    this.setAttribute('aria-label',show?'Hide password':'Show password');});
+  if(getAdminToken()){showAdmin();load();}else showLogin('');}
+
 let data={users:[],subscriptions:[],orders:[],deliveries:[]};
 let currentTab='today',viewId=null,viewMobile='',calDate=new Date();
+let todayFilter='all',todaySort='time',listFilter='',bulkRunning=false;
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function escJs(v){return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'\\x3c');}
 function localDateStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function isDeliveryToday(s){if(s.status!=='ACTIVE')return false;let start=s.startDate?new Date(s.startDate):new Date();start.setHours(0,0,0,0);let today=new Date();today.setHours(0,0,0,0);let diff=Math.floor((today-start)/86400000);if(diff<0)return false;if(s.plan==='daily')return true;if(s.plan==='alternate')return diff%2===0;if(s.plan==='weekly')return diff%7===0;return true;}
-function showTab(btn,tab){currentTab=tab;viewId=null;viewMobile='';document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();}
+function showTab(btn,tab){currentTab=tab;viewId=null;viewMobile='';document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();}
 function viewSub(id){viewId=id;viewMobile='';calDate=new Date();render();window.scrollTo(0,0);}
 function viewUser(mobile){viewMobile=mobile;viewId=null;render();window.scrollTo(0,0);}
 function changeCalMonth(n){calDate.setMonth(calDate.getMonth()+n);render();}
 function subDeliveries(s){return data.deliveries.filter(d=>d.subId?d.subId==s.id:d.mobile===s.mobile);}
-function subCard(s,showButtons){return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🥛 ${s.name}</b><span class="badge ${s.status==='PAUSED'?'paused':''}">${s.status}</span></div><div class="row"><span>Mobile</span><b>${s.mobile}</b></div><div class="row"><span>Milk</span><b>${s.milk} x ${s.qty} Pouch</b></div><div class="row"><span>Plan</span><b>${s.plan} • ${s.time}</b></div><div class="row"><span>Address</span><b>${s.address}</b></div><div class="row"><span>Monthly Bill</span><b style="color:#1a7a3a">${s.total}</b></div>${s.extraTomorrow?`<div class="row"><span>Extra Tomorrow</span><b style="color:#e65100">+${s.extraTomorrow} Pouch</b></div>`:''}<button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewSub(${s.id})">👁️ View</button>${showButtons?`<button class="small-btn" style="background:#e3f2fd;color:#1565c0" onclick="editSub(${s.id})">✏️ Edit</button><button class="small-btn" style="background:#fff3e0;color:#e65100" onclick="changeStatus(${s.id},'${s.status==='ACTIVE'?'PAUSED':'ACTIVE'}')">${s.status==='ACTIVE'?'⏸️ Pause':'▶️ Resume'}</button><button class="small-btn" style="background:#ffebee;color:#d32f2f" onclick="changeStatus(${s.id},'CANCELLED')">Cancel</button><button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteSub(${s.id})">🗑️ Delete</button><a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a>`:''}</div>`;}
+function badgeCls(status){return status==='PAUSED'?'paused':status==='CANCELLED'?'cancelled':status==='DELIVERED'?'delivered':status==='PLACED'?'placed':'';}
+
+function arr(v){return Array.isArray(v)?v:[];}
+function str(v){return v==null?'':String(v);}
+function num(v){let n=parseFloat(str(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n;}
+function parseMoney(v){if(typeof v==='number')return isNaN(v)?0:v;let m=str(v).replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0;}
+function fmtMoney(v){return '₹'+Math.round(num(v)).toLocaleString('en-IN');}
+function matchesSearch(item,search){return str(item&&item.name).toLowerCase().includes(search)||str(item&&item.mobile).toLowerCase().includes(search);}
+function mergedCustomers(){
+let map=new Map();let seq=0;
+function keyFor(mobile){let m=str(mobile).trim();return m?'m:'+m:'x:'+(seq++);}
+arr(data.users).forEach(u=>{
+ let mobile=str(u.mobile).trim();let key=keyFor(mobile);
+ if(!map.has(key))map.set(key,{name:str(u.name),mobile:mobile,address:str(u.address),type:'Registered',registered:true});
+});
+arr(data.subscriptions).forEach(sub=>{
+ let mobile=str(sub.mobile).trim();let key=mobile?'m:'+mobile:keyFor(mobile);
+ if(map.has(key)){
+  let c=map.get(key);
+  if(!str(c.name).trim())c.name=str(sub.name);
+  if(!str(c.address).trim())c.address=str(sub.address);
+ }else{
+  map.set(key,{name:str(sub.name),mobile:mobile,address:str(sub.address),type:'Subscription only',registered:false});
+ }
+});
+return Array.from(map.values()).map(c=>Object.assign({},c,{
+ subscriptions:arr(data.subscriptions).filter(sub=>c.mobile&&str(sub.mobile).trim()===c.mobile).length
+}));}
+function todaySubs(){return arr(data.subscriptions).filter(isDeliveryToday);}
+function deliveryStatus(s){let r=subDeliveries(s).find(d=>d.date===localDateStr());return r?str(r.status):'PENDING';}
+function statusLabel(status){return status==='DELIVERED'?'Delivered':status==='NOT_DELIVERED'?'Not Delivered':'Pending';}
+function pouchGroups(list){let g={cow:0,buffalo:0,other:0,total:0};arr(list).forEach(s=>{let q=num(s.qty);let milk=str(s.milk).toLowerCase();if(milk.includes('buffalo'))g.buffalo+=q;else if(milk.includes('cow'))g.cow+=q;else g.other+=q;g.total+=q;});return g;}
+function waNumber(mobile){let d=str(mobile).replace(/\D/g,'');if(d.length===10)return '91'+d;if(d.length===12&&d.startsWith('91'))return d;if(d.length>10)return d;return '';}
+function waBtn(mobile,label){let n=waNumber(mobile);return n?`<a href="https://wa.me/${n}" target="_blank" rel="noopener"><button class="small-btn btn-wa">${label||'WhatsApp'}</button></a>`:'';}
+function reminderBtn(s){let n=waNumber(s.mobile);if(!n||s.status!=='ACTIVE')return '';let msg='Namaskar '+str(s.name)+', DudhWala kadun payment reminder. Tumche '+str(s.milk)+' x '+str(s.qty)+' pouch subscription che monthly bill '+str(s.total)+' due aahe. Krupaya payment kara. Dhanyavaad!';return `<a href="https://wa.me/${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><button class="small-btn btn-amber-soft">Payment Reminder</button></a>`;}
+function goTab(tab,filter){listFilter=filter||'';viewId=null;viewMobile='';let btn=document.querySelector('.admin-tabs button[data-tab="'+tab+'"]');if(btn)showTab(btn,tab);else{currentTab=tab;render();}window.scrollTo(0,0);}
+function attentionData(){
+let paused=arr(data.subscriptions).filter(s=>s.status==='PAUSED');
+let pendingOrders=arr(data.orders).filter(o=>str(o.status).toUpperCase()==='PLACED');
+let noSub=mergedCustomers().filter(u=>u.registered&&u.subscriptions===0);
+let noAddress=arr(data.subscriptions).filter(s=>s.status!=='CANCELLED'&&!str(s.address).trim());
+return [
+ {key:'paused',label:'Paused subscriptions',sub:'Resume karayche aahet ka check kara',count:paused.length,tab:'subs',filter:'paused'},
+ {key:'pendingOrders',label:'Pending cart orders',sub:'PLACED orders ajun deliver zale nahit',count:pendingOrders.length,tab:'orders',filter:'placed'},
+ {key:'noSub',label:'Customers without subscription',sub:'Subscription start karayla sanga',count:noSub.length,tab:'users',filter:'nosub'},
+ {key:'noAddress',label:'Subscriptions missing address',sub:'Address nasel tar delivery difficult',count:noAddress.length,tab:'subs',filter:'noaddress'}
+].filter(x=>x.count>0);}
+function insightsHtml(){
+let list=todaySubs();let delivered=list.filter(s=>deliveryStatus(s)==='DELIVERED').length;
+let notDelivered=list.filter(s=>deliveryStatus(s)==='NOT_DELIVERED').length;
+let pending=Math.max(0,list.length-delivered-notDelivered);
+let pct=list.length?Math.round((delivered/list.length)*100):0;
+let pouches=pouchGroups(list);
+let extraList=arr(data.subscriptions).filter(s=>s.status==='ACTIVE'&&num(s.extraTomorrow)>0);
+let extraTotal=extraList.reduce((sum,s)=>sum+num(s.extraTomorrow),0);
+let subRevenue=arr(data.subscriptions).filter(s=>s.status==='ACTIVE').reduce((sum,s)=>sum+parseMoney(s.total),0);
+let orderRevenue=arr(data.orders).filter(o=>str(o.status).toUpperCase()!=='CANCELLED').reduce((sum,o)=>sum+parseMoney(o.total),0);
+let pendingOrders=arr(data.orders).filter(o=>str(o.status).toUpperCase()==='PLACED').length;
+let paused=arr(data.subscriptions).filter(s=>s.status==='PAUSED').length;
+let pouchText='Cow '+pouches.cow+' • Buffalo '+pouches.buffalo+(pouches.other?' • Other '+pouches.other:'');
+let extraText=extraTotal?extraList.map(s=>str(s.name)+' +'+num(s.extraTomorrow)).join(', '):'Udya extra pouch nahi';
+return `<div class="card insights"><div class="section-title">Aajcha Dashboard</div><div class="section-sub">Delivery progress, pouches aani revenue ekach thikani</div>
+<div class="progress-meta"><span class="ok">✓ Delivered ${delivered}</span><span class="bad">✕ Not Delivered ${notDelivered}</span><span class="warn">Pending ${pending}</span><span>${pct}% complete</span></div>
+<div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+<div class="insight-grid">
+<div class="insight"><small>Aaj Pouches Sobat Ghya</small><b>${pouches.total} Pouch</b><span>${esc(pouchText)}</span></div>
+<div class="insight"><small>Udya Extra Pouches</small><b>${extraTotal} Pouch</b><span>${esc(extraText)}</span></div>
+<div class="insight"><small>Monthly Subscription Revenue</small><b>${fmtMoney(subRevenue)}</b><span>Active subscriptions cha andaj</span></div>
+<div class="insight"><small>Cart Order Revenue</small><b>${fmtMoney(orderRevenue)}</b><span>Cancelled orders sodun</span></div>
+<button type="button" class="insight" onclick="goTab('orders','placed')"><small>Pending Orders</small><b>${pendingOrders}</b><span>Tap karun orders bagha</span></button>
+<button type="button" class="insight" onclick="goTab('subs','paused')"><small>Paused Subscriptions</small><b>${paused}</b><span>Tap karun list bagha</span></button>
+</div></div>`;}
+function attentionHtml(){
+let items=attentionData();
+if(!items.length)return `<div class="card attention"><div class="section-title">Attention</div><div class="all-clear">All clear — kahi pending attention nahi.</div></div>`;
+return `<div class="card attention"><div class="section-title">Attention</div><div class="section-sub">Ya goshti check karayla havya aahet</div><div class="attention-list">${items.map(x=>`<button type="button" class="attention-item" onclick="goTab('${x.tab}','${x.filter}')"><b>${esc(x.label)}<small>${esc(x.sub)}</small></b><span class="attention-count">${x.count}</span></button>`).join('')}</div></div>`;}
+function exportHtml(){
+return `<div class="card export-box"><div class="section-title">Export CSV</div><div class="section-sub">Excel / Google Sheets madhe open karayla data download kara</div><div class="export-grid">
+<button type="button" onclick="exportCsv('customers')">Customers CSV</button>
+<button type="button" onclick="exportCsv('subscriptions')">Subscriptions CSV</button>
+<button type="button" onclick="exportCsv('orders')">Orders CSV</button>
+<button type="button" onclick="exportCsv('deliveries')">Deliveries CSV</button>
+</div></div>`;}
+function csvCell(v){let t=str(v);return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}
+function makeCsv(headers,rows){return [headers].concat(rows).map(r=>r.map(csvCell).join(',')).join('\r\n');}
+function downloadCsv(filename,csv){let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportCsv(kind){
+let date=localDateStr();let csv='';
+if(kind==='customers'){csv=makeCsv(['Name','Mobile','Address','Type','Subscriptions'],mergedCustomers().map(u=>[u.name,u.mobile,u.address,u.type,u.subscriptions]));}
+else if(kind==='subscriptions'){csv=makeCsv(['ID','Name','Mobile','Milk','Qty','Plan','Time','Address','Monthly Bill','Status','Start Date','Extra Tomorrow'],arr(data.subscriptions).map(s=>[s.id,s.name,s.mobile,s.milk,s.qty,s.plan,s.time,s.address,s.total,s.status,s.startDate,s.extraTomorrow||0]));}
+else if(kind==='orders'){csv=makeCsv(['ID','Name','Mobile','Address','Items','Total','Status'],arr(data.orders).map(o=>[o.id,o.name,o.mobile,o.address,arr(o.items).map(i=>str(i.name)+' x '+str(i.qty)).join('; '),o.total,o.status]));}
+else if(kind==='deliveries'){csv=makeCsv(['Date','Name','Mobile','Milk','Qty','Status','Subscription ID'],arr(data.deliveries).map(d=>[d.date,d.name,d.mobile,d.milk,d.qty,d.status,d.subId]));}
+else return;
+downloadCsv('dudhwala-'+kind+'-'+date+'.csv',csv);}
+function sortedToday(list){let out=list.slice();if(todaySort==='name'){out.sort((a,b)=>(str(a.name)+' '+str(a.address)).localeCompare(str(b.name)+' '+str(b.address)));}else{out.sort((a,b)=>str(a.time).localeCompare(str(b.time))||str(a.name).localeCompare(str(b.name)));}return out;}
+function filteredToday(search){let list=todaySubs().filter(s=>matchesSearch(s,search));if(todayFilter==='pending')list=list.filter(s=>deliveryStatus(s)==='PENDING');if(todayFilter==='delivered')list=list.filter(s=>deliveryStatus(s)==='DELIVERED');if(todayFilter==='not')list=list.filter(s=>deliveryStatus(s)==='NOT_DELIVERED');return sortedToday(list);}
+function setTodayFilter(f){todayFilter=f;render();}
+function setTodaySort(v){todaySort=v;render();}
+function deliveryListText(){
+let search=document.getElementById('search').value.toLowerCase();let list=filteredToday(search);
+let title='DudhWala Delivery List - '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let lines=list.map((s,i)=> (i+1)+'. '+str(s.name)+' ('+str(s.mobile)+')\n   '+str(s.milk)+' x '+str(s.qty)+' Pouch • '+str(s.time)+'\n   Address: '+str(s.address)+'\n   Status: '+statusLabel(deliveryStatus(s)));
+return title+'\nTotal: '+list.length+' delivery\n\n'+(lines.length?lines.join('\n\n'):'No delivery in this list');}
+async function copyDeliveryList(){
+let text=deliveryListText();
+try{await navigator.clipboard.writeText(text);alert('Delivery list copy zali');}
+catch(e){let ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');alert('Delivery list copy zali');}catch(err){alert(text);}ta.remove();}}
+function shareDeliveryWhatsApp(){window.open('https://wa.me/?text='+encodeURIComponent(deliveryListText()),'_blank','noopener');}
+function printDeliveryList(){
+let search=document.getElementById('search').value.toLowerCase();let list=filteredToday(search);
+let rows=list.map((s,i)=>`<tr><td>${i+1}</td><td><b>${esc(s.name)}</b><br>${esc(s.mobile)}</td><td>${esc(s.milk)} x ${esc(s.qty)} Pouch<br>${esc(s.time)}</td><td>${esc(s.address)}</td><td>${esc(statusLabel(deliveryStatus(s)))}</td></tr>`).join('');
+document.getElementById('printArea').innerHTML=`<h1>DudhWala Delivery List</h1><p>${esc(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} • Total ${list.length} delivery</p><table><thead><tr><th>#</th><th>Customer</th><th>Milk</th><th>Address</th><th>Status</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No delivery in this list</td></tr>'}</tbody></table>`;
+window.print();}
+async function markAllDelivered(btn){
+if(bulkRunning)return;
+let pending=todaySubs().filter(s=>deliveryStatus(s)==='PENDING');
+if(!pending.length){alert('Pending delivery nahi');return;}
+if(!confirm('Sagle '+pending.length+' pending customers Delivered mark karayche ka?'))return;
+bulkRunning=true;if(btn){btn.disabled=true;btn.textContent='Marking...';}
+let ok=0,fail=0;
+for(let s of pending){
+ try{let res=await adminFetch(API+'/api/admin/delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subId:s.id,mobile:s.mobile,name:s.name,milk:s.milk,qty:s.qty,date:localDateStr(),status:'DELIVERED'})});
+ let result=null;try{result=await res.json();}catch(e){}
+ if(res.ok&&(!result||result.success!==false))ok++;else fail++;
+ }catch(e){if(e&&e.message==='unauthorized'){bulkRunning=false;return;}fail++;}
+}
+bulkRunning=false;
+alert(ok+' delivery Delivered mark zale'+(fail?'\n'+fail+' fail zale, punha try kara':''));
+load();}
+function todayToolsHtml(){
+let chips=[['all','All'],['pending','Pending'],['delivered','Delivered'],['not','Not Delivered']];
+return `<div class="card today-tools"><div class="section-title">Delivery Tools</div><div class="section-sub">Filter, sort, copy, share ani print kara</div>
+<div class="chips" style="margin-top:12px">${chips.map(c=>`<button type="button" class="${todayFilter===c[0]?'active':''}" onclick="setTodayFilter('${c[0]}')">${c[1]}</button>`).join('')}</div>
+<div class="chips"><button type="button" class="${todaySort==='time'?'active':''}" onclick="setTodaySort('time')">Sort: Time</button><button type="button" class="${todaySort==='name'?'active':''}" onclick="setTodaySort('name')">Sort: Name / Address</button></div>
+<div class="tool-row">
+<button type="button" class="small-btn btn-solid" onclick="markAllDelivered(this)" ${bulkRunning?'disabled':''}>Mark All Pending Delivered</button>
+<button type="button" class="small-btn" onclick="copyDeliveryList()">Copy Delivery List</button>
+<button type="button" class="small-btn btn-wa" onclick="shareDeliveryWhatsApp()">Share on WhatsApp</button>
+<button type="button" class="small-btn" onclick="printDeliveryList()">Print List</button>
+</div></div>`;}
+
+function callBtn(mobile){return `<a href="tel:${esc(mobile)}"><button class="small-btn btn-call">Call</button></a>`;}
+function subCard(s,showButtons){return `<div class="card"><div class="card-head"><b>${esc(s.name)}</b><span class="badge ${badgeCls(s.status)}">${esc(s.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(s.mobile)}</b></div><div class="row"><span>Milk</span><b>${esc(s.milk)} x ${esc(s.qty)} Pouch</b></div><div class="row"><span>Plan</span><b>${esc(s.plan)} • ${esc(s.time)}</b></div><div class="row"><span>Address</span><b>${esc(s.address)}</b></div><div class="row"><span>Monthly Bill</span><b class="ok">${esc(s.total)}</b></div>${s.extraTomorrow?`<div class="row"><span>Extra Tomorrow</span><b class="warn">+${esc(s.extraTomorrow)} Pouch</b></div>`:''}<div class="actions"><button class="small-btn btn-solid" onclick="viewSub(${s.id})">View</button>${showButtons?`<button class="small-btn btn-blue" onclick="editSub(${s.id})">Edit</button><button class="small-btn btn-amber-soft" onclick="changeStatus(${s.id},'${s.status==='ACTIVE'?'PAUSED':'ACTIVE'}')">${s.status==='ACTIVE'?'Pause':'Resume'}</button><button class="small-btn btn-red-soft" onclick="changeStatus(${s.id},'CANCELLED')">Cancel</button><button class="small-btn btn-red" onclick="deleteSub(${s.id})">Delete</button>${callBtn(s.mobile)}${waBtn(s.mobile)}${reminderBtn(s)}`:''}</div></div>`;}
 function renderView(s){
 let deliveries=subDeliveries(s);let year=calDate.getFullYear(),month=calDate.getMonth();
 let monthName=calDate.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
@@ -98,32 +436,32 @@ let today=new Date();today.setHours(0,0,0,0);let todayStr=localDateStr(today);
 let todayRecord=deliveries.find(d=>d.date===todayStr);
 let firstDay=new Date(year,month,1).getDay();let totalDays=new Date(year,month+1,0).getDate();let cells='';
 for(let i=0;i<firstDay;i++)cells+='<div class="cal-cell empty"></div>';
-for(let day=1;day<=totalDays;day++){let date=new Date(year,month,day);let dateStr=localDateStr(date);let record=deliveries.find(d=>d.date===dateStr);let diff=Math.floor((date-start)/86400000);let isDelivery=diff>=0&&(s.plan==='daily'||(s.plan==='alternate'&&diff%2===0)||(s.plan==='weekly'&&diff%7===0));let cls='',icon='•';if(date<start){icon='';}else if(record){if(record.status==='DELIVERED'){cls='delivered';icon='✓';}else{cls='skipped';icon='✕';}}else if(date>today){if(isDelivery){cls='upcoming';icon='⏳';}else{cls='skipped';icon='✕';}}let todayCls=date.getTime()===today.getTime()?' today':'';cells+=`<div class="cal-cell ${cls}${todayCls}" onclick="clickDate('${dateStr}')">${day}<small>${icon}</small></div>`;}
+for(let day=1;day<=totalDays;day++){let date=new Date(year,month,day);let dateStr=localDateStr(date);let record=deliveries.find(d=>d.date===dateStr);let diff=Math.floor((date-start)/86400000);let isDelivery=diff>=0&&(s.plan==='daily'||(s.plan==='alternate'&&diff%2===0)||(s.plan==='weekly'&&diff%7===0));let cls='',icon='•';if(date<start){icon='';}else if(record){if(record.status==='DELIVERED'){cls='delivered';icon='✓';}else{cls='skipped';icon='✕';}}else if(date>today){if(isDelivery){cls='upcoming';icon='…';}else{cls='skipped';icon='✕';}}let todayCls=date.getTime()===today.getTime()?' today':'';cells+=`<button type="button" class="cal-cell ${cls}${todayCls}" onclick="clickDate('${dateStr}')">${day}<small>${icon}</small></button>`;}
 let deliveredCount=deliveries.filter(d=>d.status==='DELIVERED').length;let notCount=deliveries.filter(d=>d.status==='NOT_DELIVERED').length;
-return `<button class="small-btn" style="background:#fff;border:1px solid #ddd" onclick="viewId=null;render()">← Back</button><div class="card"><div style="display:flex;justify-content:space-between"><b style="font-size:18px">👤 ${s.name}</b><span class="badge ${s.status==='PAUSED'?'paused':''}">${s.status}</span></div><div class="row"><span>Mobile</span><b>${s.mobile}</b></div><div class="row"><span>Milk</span><b>${s.milk} x ${s.qty} Pouch</b></div><div class="row"><span>Plan</span><b>${s.plan} • ${s.time}</b></div><div class="row"><span>Address</span><b>${s.address}</b></div><div class="row"><span>Monthly Bill</span><b style="color:#1a7a3a">${s.total}</b></div><div class="row"><span>✓ Total Delivered</span><b style="color:#1a7a3a">${deliveredCount}</b></div><div class="row"><span>✕ Total Not Delivered</span><b style="color:#d32f2f">${notCount}</b></div><div class="row" style="margin-top:16px"><span><b>Aaj Delivery Zali Ka?</b></span><b style="color:${todayRecord?(todayRecord.status==='DELIVERED'?'#1a7a3a':'#d32f2f'):'#e65100'}">${todayRecord?(todayRecord.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered'):'⏳ Not Marked'}</b></div><button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button><button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button><a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a><div class="cal-head"><button onclick="changeCalMonth(-1)">‹</button><b>${monthName}</b><button onclick="changeCalMonth(1)">›</button></div><div class="cal-grid"><div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div><div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div>${cells}</div><p style="color:#888;font-size:12px;margin-top:14px">Tarikh var click karun tya divasachi delivery mark kar</p></div>`;}
+return `<button class="back-btn" onclick="viewId=null;render()">← Back</button><div class="card"><div class="card-head"><b style="font-size:18px">${esc(s.name)}</b><span class="badge ${badgeCls(s.status)}">${esc(s.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(s.mobile)}</b></div><div class="row"><span>Milk</span><b>${esc(s.milk)} x ${esc(s.qty)} Pouch</b></div><div class="row"><span>Plan</span><b>${esc(s.plan)} • ${esc(s.time)}</b></div><div class="row"><span>Address</span><b>${esc(s.address)}</b></div><div class="row"><span>Monthly Bill</span><b class="ok">${esc(s.total)}</b></div><div class="row"><span>✓ Total Delivered</span><b class="ok">${deliveredCount}</b></div><div class="row"><span>✕ Total Not Delivered</span><b class="bad">${notCount}</b></div><div class="status-line"><span>Aaj Delivery Zali Ka?</span><b class="${todayRecord?(todayRecord.status==='DELIVERED'?'ok':'bad'):'warn'}">${todayRecord?(todayRecord.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered'):'Not Marked'}</b></div><div class="mark-row"><button class="mark-yes" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button><button class="mark-no" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button></div><div class="actions">${callBtn(s.mobile)}${waBtn(s.mobile)}${reminderBtn(s)}</div><div class="cal-head"><button onclick="changeCalMonth(-1)" aria-label="Previous month">‹</button><b>${monthName}</b><button onclick="changeCalMonth(1)" aria-label="Next month">›</button></div><div class="cal-grid"><div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div><div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div>${cells}</div><div class="legend"><span><i style="background:var(--sage)"></i>Delivered</span><span><i style="background:#fdeeee"></i>Not delivered</span><span><i style="background:#fdf0d8"></i>Upcoming</span></div><p class="hint" style="margin-top:12px">Tarikh var click karun tya divasachi delivery mark kar</p></div>`;}
 function render(){
 let search=document.getElementById('search').value.toLowerCase();let html='';
 if(viewId){let s=data.subscriptions.find(x=>x.id===viewId);if(s){document.getElementById('list').innerHTML=renderView(s);return;}viewId=null;}
-if(viewMobile){let list=data.subscriptions.filter(x=>x.mobile===viewMobile);document.getElementById('list').innerHTML='<button class="small-btn" style="background:#fff;border:1px solid #ddd" onclick="viewMobile=\'\';render()">← Back</button>'+(list.length?list.map(s=>subCard(s,true)).join(''):'<div class="card">No subscription</div>');return;}
+if(viewMobile){let list=data.subscriptions.filter(x=>str(x.mobile)===str(viewMobile));document.getElementById('list').innerHTML='<button class="back-btn" onclick="viewMobile=\'\';render()">← Back</button>'+(list.length?list.map(s=>subCard(s,true)).join(''):'<div class="empty">No subscription</div>');return;}
 if(currentTab==='prices'){document.getElementById('list').innerHTML='<div class="card">Loading prices...</div>';loadPrices();return;}
-if(currentTab==='today'){let todayStr=localDateStr();let list=data.subscriptions.filter(s=>isDeliveryToday(s)&&(s.name.toLowerCase().includes(search)||s.mobile.includes(search)));html=list.length?list.map(s=>{let record=subDeliveries(s).find(d=>d.date===todayStr);return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🥛 ${s.name}</b><span class="badge">${s.status}</span></div><div class="row"><span>Mobile</span><b>${s.mobile}</b></div><div class="row"><span>Milk</span><b>${s.milk} x ${s.qty} Pouch</b></div><div class="row"><span>Plan</span><b>${s.plan} • ${s.time}</b></div><div class="row"><span>Address</span><b>${s.address}</b></div><div class="row"><span>Delivery Status</span><b style="color:${record?(record.status==='DELIVERED'?'#1a7a3a':'#d32f2f'):'#e65100'}">${record?(record.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered'):'⏳ Not Marked'}</b></div><button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewSub(${s.id})">👁️ View</button><button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button><button class="small-btn" style="background:#d32f2f;color:#fff" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button><a href="tel:${s.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a></div>`;}).join(''):'<div class="card" style="text-align:center;color:#888">🚚<br><br>No delivery today</div>';}
-if(currentTab==='subs'){let list=data.subscriptions.filter(s=>s.name.toLowerCase().includes(search)||s.mobile.includes(search));html=list.length?list.map(s=>subCard(s,true)).join(''):'<div class="card" style="text-align:center;color:#888">No subscriptions yet</div>';}
-if(currentTab==='orders'){let list=data.orders.filter(o=>o.name.toLowerCase().includes(search)||o.mobile.includes(search));html=list.length?list.slice().reverse().map(o=>`<div class="card"><div style="display:flex;justify-content:space-between"><b>🛒 ${o.name}</b><span class="badge ${o.status==='DELIVERED'?'delivered':o.status==='CANCELLED'?'paused':''}">${o.status}</span></div><div class="row"><span>Mobile</span><b>${o.mobile}</b></div><div class="row"><span>Address</span><b>${o.address}</b></div>${o.items.map(i=>`<div class="row"><span>${i.name} x ${i.qty}</span><b>₹${i.total}</b></div>`).join('')}<div class="row"><span>Total</span><b style="color:#1a7a3a">${o.total}</b></div><button class="small-btn" style="background:#e3f2fd;color:#1565c0" onclick="changeOrder(${o.id},'DELIVERED')">✓ Delivered</button><button class="small-btn" style="background:#ffebee;color:#d32f2f" onclick="changeOrder(${o.id},'CANCELLED')">Cancel</button><button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteOrder(${o.id})">🗑️ Delete</button><a href="tel:${o.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a></div>`).join(''):'<div class="card" style="text-align:center;color:#888">No cart orders yet</div>';}
-if(currentTab==='users'){let list=data.users.filter(u=>u.name.toLowerCase().includes(search)||u.mobile.includes(search));html=list.length?list.map(u=>{let userSubs=data.subscriptions.filter(s=>s.mobile===u.mobile);return `<div class="card"><b>👤 ${u.name}</b><div class="row"><span>Mobile</span><b>${u.mobile}</b></div><div class="row"><span>Address</span><b>${u.address}</b></div><div class="row"><span>Subscriptions</span><b>${userSubs.length}</b></div>${userSubs.length?`<button class="small-btn" style="background:#1a7a3a;color:#fff" onclick="viewUser('${u.mobile}')">👁️ View (${userSubs.length})</button>`:''}<a href="tel:${u.mobile}"><button class="small-btn" style="background:#e8f5ec;color:#1a7a3a">📞 Call</button></a><button class="small-btn" style="background:#d32f2f;color:#fff" onclick="deleteUser('${u.mobile}','${u.name}')">🗑️ Delete Customer</button></div>`;}).join(''):'<div class="card" style="text-align:center;color:#888">No customers yet</div>';}
-if(currentTab==='history'){let list=data.deliveries.filter(d=>d.name.toLowerCase().includes(search)||d.mobile.includes(search));let delivered=list.filter(d=>d.status==='DELIVERED').length;let notDelivered=list.filter(d=>d.status==='NOT_DELIVERED').length;let summary=`<div class="card"><div class="row"><span>✓ Total Delivered</span><b style="color:#1a7a3a">${delivered}</b></div><div class="row"><span>✕ Total Not Delivered</span><b style="color:#d32f2f">${notDelivered}</b></div></div>`;let historyHtml=list.slice().reverse().map(d=>`<div class="card" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;align-items:center"><span><b>${d.name}</b><br><small style="color:#888">${new Date(d.date).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})} • ${d.milk} x ${d.qty} Pouch</small></span>${d.status==='DELIVERED'?'<span class="badge">✓ Delivered</span>':'<span class="badge paused">✕ Not Delivered</span>'}</div></div>`).join('');html=summary+(historyHtml||'<div class="card" style="text-align:center;color:#888">Admin ne ajun delivery mark keli nahi</div>');}
+if(currentTab==='today'){let list=filteredToday(search);let cards=list.length?list.map(s=>{let record=subDeliveries(s).find(d=>d.date===localDateStr());return `<div class="card"><div class="card-head"><b>${esc(s.name)}</b><span class="badge ${badgeCls(s.status)}">${esc(s.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(s.mobile)}</b></div><div class="row"><span>Milk</span><b>${esc(s.milk)} x ${esc(s.qty)} Pouch</b></div><div class="row"><span>Plan</span><b>${esc(s.plan)} • ${esc(s.time)}</b></div><div class="row"><span>Address</span><b>${esc(s.address)}</b></div><div class="status-line"><span>Delivery Status</span><b class="${record?(record.status==='DELIVERED'?'ok':'bad'):'warn'}">${record?(record.status==='DELIVERED'?'✓ Delivered':'✕ Not Delivered'):'Not Marked'}</b></div><div class="mark-row"><button class="mark-yes" onclick="markDelivery(${s.id},'DELIVERED')">✓ Delivered</button><button class="mark-no" onclick="markDelivery(${s.id},'NOT_DELIVERED')">✕ Not Delivered</button></div><div class="actions"><button class="small-btn" onclick="viewSub(${s.id})">View</button>${callBtn(s.mobile)}${waBtn(s.mobile)}${reminderBtn(s)}</div></div>`;}).join(''):'<div class="empty">Ya filter madhe delivery nahi</div>';html=insightsHtml()+attentionHtml()+todayToolsHtml()+cards;}
+if(currentTab==='subs'){let list=arr(data.subscriptions).filter(s=>matchesSearch(s,search));if(listFilter==='paused')list=list.filter(s=>s.status==='PAUSED');if(listFilter==='noaddress')list=list.filter(s=>s.status!=='CANCELLED'&&!str(s.address).trim());html=list.length?list.map(s=>subCard(s,true)).join(''):'<div class="empty">No subscriptions yet</div>';}
+if(currentTab==='orders'){let list=arr(data.orders).filter(o=>matchesSearch(o,search));if(listFilter==='placed')list=list.filter(o=>str(o.status).toUpperCase()==='PLACED');html=list.length?list.slice().reverse().map(o=>`<div class="card"><div class="card-head"><b>${esc(o.name)}</b><span class="badge ${badgeCls(o.status)}">${esc(o.status)}</span></div><div class="row"><span>Mobile</span><b>${esc(o.mobile)}</b></div><div class="row"><span>Address</span><b>${esc(o.address)}</b></div>${arr(o.items).map(i=>`<div class="row"><span>${esc(i.name)} x ${esc(i.qty)}</span><b>₹${esc(i.total)}</b></div>`).join('')}<div class="row"><span>Total</span><b class="ok">${esc(o.total)}</b></div><div class="actions"><button class="small-btn btn-blue" onclick="changeOrder(${o.id},'DELIVERED')">✓ Delivered</button><button class="small-btn btn-red-soft" onclick="changeOrder(${o.id},'CANCELLED')">Cancel</button><button class="small-btn btn-red" onclick="deleteOrder(${o.id})">Delete</button>${callBtn(o.mobile)}${waBtn(o.mobile)}</div></div>`).join(''):'<div class="empty">No cart orders yet</div>';}
+if(currentTab==='users'){let list=mergedCustomers().filter(u=>matchesSearch(u,search));if(listFilter==='nosub'){list=list.filter(u=>u.registered&&u.subscriptions===0);}html=list.length?list.map(u=>{return `<div class="card"><div class="card-head"><b>${esc(u.name)}</b><span class="badge ${u.registered?'registered':'sub-only'}">${esc(u.type)}</span></div><div class="row"><span>Mobile</span><b>${esc(u.mobile)}</b></div><div class="row"><span>Address</span><b>${esc(u.address)}</b></div><div class="row"><span>Subscriptions</span><b>${u.subscriptions}</b></div><div class="actions">${u.subscriptions?`<button class="small-btn btn-solid" onclick="viewUser('${escJs(u.mobile)}')">View (${u.subscriptions})</button>`:''}${callBtn(u.mobile)}${waBtn(u.mobile)}<button class="small-btn btn-red" onclick="deleteUser('${escJs(u.mobile)}','${escJs(u.name)}')">Delete Customer</button></div></div>`;}).join(''):'<div class="empty">No customers yet</div>';}
+if(currentTab==='history'){let list=arr(data.deliveries).filter(d=>matchesSearch(d,search));let delivered=list.filter(d=>d.status==='DELIVERED').length;let notDelivered=list.filter(d=>d.status==='NOT_DELIVERED').length;let summary=`<div class="card"><div class="row" style="margin-top:0"><span>✓ Total Delivered</span><b class="ok">${delivered}</b></div><div class="row"><span>✕ Total Not Delivered</span><b class="bad">${notDelivered}</b></div></div>`;let historyHtml=list.slice().reverse().map(d=>`<div class="card"><div class="history-line"><span><b>${esc(d.name)}</b><br><small>${new Date(d.date).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})} • ${esc(d.milk)} x ${esc(d.qty)} Pouch</small></span>${d.status==='DELIVERED'?'<span class="badge">✓ Delivered</span>':'<span class="badge cancelled">✕ Not Delivered</span>'}</div></div>`).join('');html=exportHtml()+summary+(historyHtml||'<div class="empty">Admin ne ajun delivery mark keli nahi</div>');}
 document.getElementById('list').innerHTML=html;}
-async function loadPrices(){try{let res=await fetch(API+'/api/products');let products=(await res.json()).products||[];document.getElementById('list').innerHTML=products.map(p=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><b>${p.name}</b><br><small style="color:#888">${p.desc}</small></div><div style="display:flex;gap:6px;align-items:center"><b>₹</b><input id="price-${p.id}" type="number" value="${p.price}"><button class="small-btn" style="background:#1a7a3a;color:#fff;margin:0" onclick="savePrice(${p.id})">Save</button></div></div></div>`).join('');}catch(e){document.getElementById('list').innerHTML='<div class="card">Server var /api/products nahi.</div>';}}
-async function savePrice(id){let price=document.getElementById('price-'+id).value;if(!price||price<=0){alert('Barobar price tak');return;}let res=await fetch(API+'/api/admin/products/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:Number(price)})});let result=await res.json();alert(result.success?'✅ Price change zala: ₹'+price:'❌ Price change zala nahi');}
-async function markDelivery(id,status){let s=data.subscriptions.find(x=>x.id===id);let res=await fetch(API+'/api/admin/delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subId:s.id,mobile:s.mobile,name:s.name,milk:s.milk,qty:s.qty,date:localDateStr(),status})});alert((await res.json()).message);load();}
-async function clickDate(dateStr){let s=data.subscriptions.find(x=>x.id===viewId);let choice=prompt(s.name+' - '+s.milk+' - '+dateStr+'\n\n1 = ✓ Delivered\n2 = ✕ Not Delivered\n3 = Mark Kadha');if(choice===null)return;if(choice==='3'){let res=await fetch(API+'/api/admin/delivery/'+s.mobile+'/'+dateStr,{method:'DELETE'});alert((await res.json()).message);load();return;}let status=choice==='1'?'DELIVERED':choice==='2'?'NOT_DELIVERED':null;if(!status){alert('1, 2 kiwa 3 tak');return;}let res=await fetch(API+'/api/admin/delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subId:s.id,mobile:s.mobile,name:s.name,milk:s.milk,qty:s.qty,date:dateStr,status})});alert((await res.json()).message);load();}
-async function editSub(id){let s=data.subscriptions.find(x=>x.id===id);let milk=prompt('Milk name:',s.milk);if(milk===null)return;let qty=prompt('Quantity (Pouch per day):',s.qty);if(qty===null)return;let plan=prompt('Plan (daily / alternate / weekly):',s.plan);if(plan===null)return;let time=prompt('Delivery time (07:00):',s.time);if(time===null)return;let total=prompt('Monthly Bill (₹900):',s.total);if(total===null)return;let extra=prompt('Extra Tomorrow (0,1,2):',s.extraTomorrow||0);if(extra===null)return;let res=await fetch(API+'/api/admin/subscription/id/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({milk,qty:parseInt(qty),plan,time,total,extraTomorrow:parseInt(extra)})});alert((await res.json()).message);load();}
-async function changeStatus(id,status){if(status==='CANCELLED'&&!confirm('Cancel this subscription?'))return;await fetch(API+'/api/subscription/id/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});load();}
-async function deleteSub(id){if(!confirm('Delete this subscription permanently?'))return;let res=await fetch(API+'/api/admin/subscription/id/'+id,{method:'DELETE'});alert((await res.json()).message);load();}
-async function deleteUser(mobile,name){if(!confirm('Delete customer '+name+'? His subscriptions will also be deleted.'))return;let res=await fetch(API+'/api/admin/user/'+mobile,{method:'DELETE'});alert((await res.json()).message);load();}
-async function changeOrder(id,status){let res=await fetch(API+'/api/admin/order/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});alert((await res.json()).message);load();}
-async function deleteOrder(id){if(!confirm('Delete this order permanently?'))return;let res=await fetch(API+'/api/admin/order/'+id,{method:'DELETE'});alert((await res.json()).message);load();}
-async function load(){try{let res=await fetch(API+'/api/admin/stats');data=await res.json();if(!data.deliveries)data.deliveries=[];document.getElementById('totalUsers').innerText=data.totalUsers;document.getElementById('activeSubs').innerText=data.activeSubscriptions;document.getElementById('totalOrders').innerText=data.totalOrders;document.getElementById('todayDelivery').innerText=data.subscriptions.filter(isDeliveryToday).length;render();}catch(e){document.getElementById('list').innerHTML='<div class="card">Server is not running. Please start node server.js</div>';}}
-load();
+async function loadPrices(){try{let res=await adminFetch(API+'/api/products');let products=(await res.json()).products||[];document.getElementById('list').innerHTML=products.map(p=>`<div class="card"><div class="price-line"><div><b>${esc(p.name)}</b><br><small class="hint">${esc(p.desc)}</small></div><div class="price-edit"><b>₹</b><input id="price-${p.id}" type="number" value="${esc(p.price)}" aria-label="Price for ${esc(p.name)}"><button class="small-btn btn-solid" onclick="savePrice(${p.id})">Save</button></div></div></div>`).join('');}catch(e){document.getElementById('list').innerHTML='<div class="card">Server var /api/products nahi.</div>';}}
+async function savePrice(id){let price=document.getElementById('price-'+id).value;if(!price||price<=0){alert('Barobar price tak');return;}let res=await adminFetch(API+'/api/admin/products/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({price:Number(price)})});let result=await res.json();alert(result.success?'Price change zala: ₹'+price:'Price change zala nahi');}
+async function markDelivery(id,status){let s=data.subscriptions.find(x=>x.id===id);let res=await adminFetch(API+'/api/admin/delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subId:s.id,mobile:s.mobile,name:s.name,milk:s.milk,qty:s.qty,date:localDateStr(),status})});alert((await res.json()).message);load();}
+async function clickDate(dateStr){let s=data.subscriptions.find(x=>x.id===viewId);let choice=prompt(s.name+' - '+s.milk+' - '+dateStr+'\n\n1 = ✓ Delivered\n2 = ✕ Not Delivered\n3 = Mark Kadha');if(choice===null)return;if(choice==='3'){let res=await adminFetch(API+'/api/admin/delivery/'+s.mobile+'/'+dateStr,{method:'DELETE'});alert((await res.json()).message);load();return;}let status=choice==='1'?'DELIVERED':choice==='2'?'NOT_DELIVERED':null;if(!status){alert('1, 2 kiwa 3 tak');return;}let res=await adminFetch(API+'/api/admin/delivery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subId:s.id,mobile:s.mobile,name:s.name,milk:s.milk,qty:s.qty,date:dateStr,status})});alert((await res.json()).message);load();}
+async function editSub(id){let s=data.subscriptions.find(x=>x.id===id);let milk=prompt('Milk name:',s.milk);if(milk===null)return;let qty=prompt('Quantity (Pouch per day):',s.qty);if(qty===null)return;let plan=prompt('Plan (daily / alternate / weekly):',s.plan);if(plan===null)return;let time=prompt('Delivery time (07:00):',s.time);if(time===null)return;let total=prompt('Monthly Bill (₹900):',s.total);if(total===null)return;let extra=prompt('Extra Tomorrow (0,1,2):',s.extraTomorrow||0);if(extra===null)return;let res=await adminFetch(API+'/api/admin/subscription/id/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({milk,qty:parseInt(qty),plan,time,total,extraTomorrow:parseInt(extra)})});alert((await res.json()).message);load();}
+async function changeStatus(id,status){if(status==='CANCELLED'&&!confirm('Cancel this subscription?'))return;await adminFetch(API+'/api/subscription/id/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});load();}
+async function deleteSub(id){if(!confirm('Delete this subscription permanently?'))return;let res=await adminFetch(API+'/api/admin/subscription/id/'+id,{method:'DELETE'});alert((await res.json()).message);load();}
+async function deleteUser(mobile,name){if(!confirm('Delete customer '+name+'? His subscriptions will also be deleted.'))return;let res=await adminFetch(API+'/api/admin/user/'+mobile,{method:'DELETE'});alert((await res.json()).message);load();}
+async function changeOrder(id,status){let res=await adminFetch(API+'/api/admin/order/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});alert((await res.json()).message);load();}
+async function deleteOrder(id){if(!confirm('Delete this order permanently?'))return;let res=await adminFetch(API+'/api/admin/order/'+id,{method:'DELETE'});alert((await res.json()).message);load();}
+async function load(){try{let res=await adminFetch(API+'/api/admin/stats');data=await res.json();data.users=arr(data.users);data.subscriptions=arr(data.subscriptions);data.orders=arr(data.orders);data.deliveries=arr(data.deliveries);data.products=arr(data.products);document.getElementById('totalUsers').innerText=mergedCustomers().length;document.getElementById('activeSubs').innerText=data.activeSubscriptions!=null?data.activeSubscriptions:data.subscriptions.filter(s=>s.status==='ACTIVE').length;document.getElementById('totalOrders').innerText=data.totalOrders!=null?data.totalOrders:data.orders.length;document.getElementById('todayDelivery').innerText=data.subscriptions.filter(isDeliveryToday).length;render();}catch(e){if(e&&e.message==='unauthorized')return;document.getElementById('list').innerHTML='<div class="card">Server is not running. Please start node server.js</div>';}}
+initAdmin();
 </script>
 </body>
 </html>

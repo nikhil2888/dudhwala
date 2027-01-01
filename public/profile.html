@@ -2,105 +2,118 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
 <title>Profile - DudhWala</title>
 <link rel="stylesheet" href="style.css">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
-body{background:#dfe8df;padding-bottom:80px}
-.app{max-width:430px;margin:0 auto;background:#f6f9f6;min-height:100vh;position:relative;box-shadow:0 0 20px rgba(0,0,0,.12)}
-header{background:#fff;padding:15px 20px}
-.logo{font-weight:800;color:#1a7a3a;font-size:22px;cursor:pointer}
-.container{padding:20px;max-width:500px;margin:auto}
-.card{background:#fff;padding:20px;border-radius:16px;margin-bottom:15px;text-align:center}
-.avatar{width:80px;height:80px;background:#1a7a3a;color:#fff;font-size:36px;font-weight:800;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
-input{width:100%;padding:12px;margin-top:10px;border:1px solid #ddd;border-radius:10px;text-align:left}
-input:disabled{background:#f1f1f1;color:#888}
-label{display:block;text-align:left;font-size:13px;color:#666;margin-top:12px;font-weight:700}
-.btn{width:100%;padding:14px;background:#1a7a3a;color:#fff;border:none;border-radius:12px;font-weight:700;margin-top:15px;cursor:pointer}
-.btn2{background:#fff;color:#d32f2f;border:1px solid #ffcdd2}
-.menu{text-align:left}
-.menu div{padding:14px 0;border-bottom:1px solid #eee;cursor:pointer;font-size:15px}
-
-@media(max-width:430px){body{background:#f6f9f6}.app{box-shadow:none}}
-</style>
 </head>
 <body>
 <div class="app">
-<div id="header"></div>
-   <script src="header.js"></script>
+  <div id="header"></div>
 
-<div class="container">
-  <div class="card">
-    <div class="avatar" id="avatar">G</div>
-    <h2 id="showName">Guest</h2>
-    <p style="color:#666;font-size:14px" id="showMobile">You are not logged in</p>
-    <button class="btn" id="loginBtn" onclick="location.href='login.html'" style="display:none">Login / Create Account →</button>
+  <div class="container">
+    <h1 class="page-title">Profile</h1>
+    <p class="page-sub">Your details, preferences and help.</p>
+
+    <div class="card profile-head">
+      <div class="avatar" id="avatar">G</div>
+      <div>
+        <h2 id="showName">Guest</h2>
+        <p id="showMobile">You are not logged in</p>
+      </div>
+    </div>
+    <button class="btn" id="loginBtn" onclick="location.href='login.html'" style="display:none;margin-bottom:14px">Login / Create Account →</button>
+
+    <div class="card" id="detailsCard">
+      <h3>My Details</h3>
+      <label class="field-label" for="name">Full Name</label>
+      <input type="text" id="name" placeholder="Your name">
+      <label class="field-label" for="mobile">Mobile Number</label>
+      <input type="tel" id="mobile" placeholder="98XXXXXXXX" disabled>
+      <label class="field-label" for="address">Address</label>
+      <input type="text" id="address" placeholder="Flat, Society, Pimpri">
+      <button class="btn" id="saveBtn" onclick="saveProfile()">Save</button>
+    </div>
+
+    <div class="card menu">
+      <a href="my-subscription.html">My Subscription
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a>
+      <a href="orders.html">My Orders
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a>
+      <a href="cart.html">My Cart
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a>
+    </div>
+
+    <div class="card">
+      <h3>Preferences</h3>
+      <div class="row-item">
+        <div><div class="r-name">Morning reminder</div><div class="r-desc">Notify me before 6 AM delivery</div></div>
+        <button class="switch" data-pref="morningReminder" aria-label="Morning reminder"></button>
+      </div>
+      <div class="row-item">
+        <div><div class="r-name">Offers & savings</div><div class="r-desc">Subscription offers and price drops</div></div>
+        <button class="switch" data-pref="offers" aria-label="Offers and savings"></button>
+      </div>
+      <div class="row-item">
+        <div><div class="r-name">Leave at doorstep</div><div class="r-desc">Deliver even if I do not answer the door</div></div>
+        <button class="switch" data-pref="doorstep" aria-label="Leave at doorstep"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Help & answers</h3>
+      <div id="helpList"></div>
+    </div>
+
+    <button class="btn btn-danger-ghost" id="logoutBtn" onclick="logout()">Logout</button>
   </div>
 
-  <div class="card" id="detailsCard">
-    <h3 style="text-align:left">My Details</h3>
-    <label>Full Name</label>
-    <input type="text" id="name" placeholder="Your name">
-    <label>Mobile Number</label>
-    <input type="tel" id="mobile" placeholder="98XXXXXXXX" disabled>
-    <label>Address</label>
-    <input type="text" id="address" placeholder="Flat, Society, Pimpri">
-    <button class="btn" id="saveBtn" onclick="saveProfile()">Save</button>
-  </div>
-
-  <div class="card menu">
-    <div onclick="location.href='my-subscription.html'">🔄 My Subscription →</div>
-    <div onclick="location.href='orders.html'">📦 My Orders →</div>
-    <div onclick="location.href='cart.html'">🛒 My Cart →</div>
-  </div>
-
-  <button class="btn btn2" id="logoutBtn" onclick="logout()">Logout</button>
+  <div id="bottomNav"></div>
+  <div id="toast"></div>
 </div>
 
-
-
-
-<div class="bottom">
-  <div onclick="location.href='home.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>Home
-  </div>
-  <div onclick="location.href='my-subscription.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg></span>Subscription
-  </div>
-  <div onclick="location.href='orders.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg></span>Orders
-  </div>
-  <div class="active">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>Profile
-  </div>
-</div>
-</div>
-
+<script src="header.js"></script>
 <script>
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
 let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let prefs = JSON.parse(localStorage.getItem('dudhwalaPrefs') || '{"morningReminder":true,"offers":true,"doorstep":false}');
+let helpOpen = -1;
+
+let toastTimer;
+function showToast(msg){
+  let t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 2600);
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
 function showUser(user){
   document.getElementById('name').value = user.name || '';
   document.getElementById('mobile').value = user.mobile || '';
   document.getElementById('address').value = user.address || '';
   document.getElementById('showName').innerText = user.name;
-  document.getElementById('showMobile').innerText = '📱 ' + user.mobile;
-  document.getElementById('avatar').innerText = user.name.charAt(0).toUpperCase();
+  document.getElementById('showMobile').innerText = user.mobile;
+  let pic = user.photo || user.profilePic || user.image;
+  document.getElementById('avatar').innerHTML = pic
+    ? '<img src="' + esc(pic) + '" alt="">'
+    : esc(user.name.trim().charAt(0).toUpperCase());
 }
 
 async function load(){
   if(!currentUser){
-    document.getElementById('loginBtn').style.display = 'block';
+    document.getElementById('loginBtn').style.display = 'flex';
     document.getElementById('detailsCard').style.display = 'none';
     document.getElementById('logoutBtn').style.display = 'none';
     return;
   }
-
   showUser(currentUser);
-
   try{
-    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/profile/' + currentUser.mobile);
+    let res = await fetch(API + '/api/profile/' + currentUser.mobile);
     let result = await res.json();
     if(result.success){
       currentUser = result.user;
@@ -113,34 +126,29 @@ async function load(){
 }
 
 async function saveProfile(){
-  if(!currentUser){ location.href='login.html'; return; }
-
+  if(!currentUser){ location.href = 'login.html'; return; }
   let name = document.getElementById('name').value.trim();
   let address = document.getElementById('address').value.trim();
-  if(!name){ alert('Please enter your name'); return; }
-
+  if(!name){ showToast('Please enter your name'); return; }
   let btn = document.getElementById('saveBtn');
   btn.disabled = true;
   btn.innerText = 'Saving...';
-
   try{
-    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/profile/' + currentUser.mobile, {
+    let res = await fetch(API + '/api/profile/' + currentUser.mobile, {
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({name, address})
     });
     let result = await res.json();
-    alert(result.message);
-
+    showToast(result.message);
     if(result.success){
       currentUser = result.user;
       localStorage.setItem('currentUser', JSON.stringify(currentUser));
       showUser(currentUser);
     }
   }catch(e){
-    alert('Server is not running. Please start node server.js');
+    showToast('Server is not running. Please try again.');
   }
-
   btn.disabled = false;
   btn.innerText = 'Save';
 }
@@ -148,12 +156,53 @@ async function saveProfile(){
 function logout(){
   if(confirm('Do you want to logout?')){
     localStorage.removeItem('currentUser');
-    alert('Logged out successfully');
-    location.href = 'home.html';
+    showToast('Logged out successfully');
+    setTimeout(() => location.href = 'home.html', 600);
   }
 }
 
+// Preferences (local only — no backend endpoint exists for these yet)
+function renderPrefs(){
+  document.querySelectorAll('[data-pref]').forEach(btn => {
+    let on = !!prefs[btn.dataset.pref];
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on);
+  });
+}
+document.querySelectorAll('[data-pref]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    prefs[btn.dataset.pref] = !prefs[btn.dataset.pref];
+    localStorage.setItem('dudhwalaPrefs', JSON.stringify(prefs));
+    renderPrefs();
+  });
+});
+renderPrefs();
+
+// Help
+const HELP = [
+  ['What time is delivery?', 'Milk is delivered by 6:00 AM every morning in Pimpri, Pune. Subscription members choose their delivery time while subscribing.'],
+  ['Can I pause my subscription?', 'Yes. Open My Subscription and tap Pause Delivery. Resume anytime from the same page.'],
+  ['How do I add an extra pouch?', 'Open My Subscription and tap “Add Extra 1 Pouch Tomorrow”. It is added to tomorrow\u2019s delivery.'],
+  ['What if I am not home?', 'Turn on “Leave at doorstep” above and keep a bag or box outside. Our delivery partner will leave your order there.']
+];
+function renderHelp(){
+  document.getElementById('helpList').innerHTML = HELP.map((h, i) =>
+    '<div class="help-item' + (helpOpen === i ? ' open' : '') + '">'
+    + '<button class="help-q" data-help="' + i + '" aria-expanded="' + (helpOpen === i) + '">' + h[0]
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+    + (helpOpen === i ? '<div class="help-a">' + h[1] + '</div>' : '')
+    + '</div>').join('');
+  document.querySelectorAll('[data-help]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      let i = Number(btn.dataset.help);
+      helpOpen = helpOpen === i ? -1 : i;
+      renderHelp();
+    });
+  });
+}
+renderHelp();
 load();
 </script>
+<script src="bottom-nav.js"></script>
 </body>
 </html>

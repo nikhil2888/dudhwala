@@ -1,261 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>DudhWala - Home</title>
+<link rel="stylesheet" href="style.css">
+</head>
 <body>
 <div class="app">
+  <div id="header"></div>
 
-   <div id="header"></div>
-   <script src="header.js"></script>
-
-   <!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DudhWala - Home</title>
-   <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-
-   <div id="header"></div>
-
-
-    <div class="greet" style="display:flex;align-items:center;gap:14px">
-    <div id="profilePic" onclick="location.href='profile.html'">👤</div>
+  <div class="greet">
+    <div id="profilePic" onclick="location.href='profile.html'" role="link" aria-label="Profile">G</div>
     <div>
-        <h2 id="greetName">Hello, Guest 👋</h2>
-        <p>Fresh milk delivered by 6 AM every morning</p>
+      <h2 id="greetName">Hello, Guest</h2>
+      <p>Fresh milk delivered by 6 AM every morning</p>
     </div>
+  </div>
+
+  <div class="banner" onclick="goSubscribe()" role="link" aria-label="Subscribe for daily fresh milk">
+    <div>
+      <div class="eyebrow">DAILY FRESH DAIRY</div>
+      <h3>Fresh Milk<br>Every Morning</h3>
+      <p>Subscribe once and relax. Pause or skip any day.</p>
+      <span class="banner-cta">Subscribe →</span>
+    </div>
+  </div>
+
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="searchInput" type="search" placeholder="Search milk, curd…" aria-label="Search products">
+  </label>
+
+  <div class="section">
+    <div class="section-head"><h3>Categories</h3><span>Fresh today</span></div>
+    <div class="cats" id="cats">
+      <button class="cat active" data-cat="all"><span><img src="all-product.jpg" alt="All products"></span>All</button>
+      <button class="cat" data-cat="cow"><span><img src="cow-milk.jpg" alt="Cow milk"></span>Cow Milk</button>
+      <button class="cat" data-cat="buffalo"><span><img src="buffalo-milk.jpg" alt="Buffalo milk"></span>Buffalo Milk</button>
+      <button class="cat" data-cat="curd"><span><img src="fresh-curd.jpg" alt="Fresh curd"></span>Fresh Curd</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Popular Products</h3><span id="prodCount"></span></div>
+    <div class="grid" id="productGrid"></div>
+  </div>
+
+  <div class="sub-banner" onclick="goSubscribe()">
+    <div><b>Monthly Subscription</b><p>Save 20% + Free Delivery</p></div>
+    <button type="button">Subscribe →</button>
+  </div>
+
+  <div class="trust">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>By 6 AM daily</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-10 1 8-2 13-5 17Z"/><path d="M4 21c4-6 8-10 12-12"/></svg>Farm fresh</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>Quality checked</div>
+  </div>
+
+  <div id="bottomNav"></div>
+  <div id="toast"></div>
 </div>
 
-    <div class="banner" onclick="goSubscribe()">
-        <div>
-            <h3>Fresh Milk<br>Every Morning</h3>
-            <p>Subscribe and relax →</p>
-        </div>
-        <span>🥛</span>
-    </div>
+<script src="header.js"></script>
+<script>
+var API = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://dudhwala-0cw2.onrender.com';
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+let products = [];
+let activeCat = 'all';
+let searchText = '';
+// Login asel tar cart server varun yeil, nasel tar browser madhun
+let cart = currentUser ? {} : JSON.parse(localStorage.getItem('cart') || '{}');
 
-    <div class="section">
-        <h3>Categories</h3>
-        <div class="cats">
-            <div class="cat active" onclick="filterCat(this,'all')"><span><img src="all-product.jpg" class="img-fluid" ></span>All</div>
-            <div class="cat" onclick="filterCat(this,'cow')"><span><img src="cow-milk.jpg" class="img-fluid" ></span>Cow Milk</div>
-            <div class="cat" onclick="filterCat(this,'buffalo')"><span><img src="buffalo-milk.jpg" class="img-fluid" ></span>Buffalo Milk</div>
-            <div class="cat" onclick="filterCat(this,'other')"><span><img src="fresh-curd.jpg" class="img-fluid" ></span>fresh Curd</div>
-        </div>
-    </div>
-
-    <div class="section">
-        <h3>Popular Products</h3>
-        <div class="grid" id="productGrid"></div>
-    </div>
-
-    <div class="sub-banner">
-        <div><b>Get Monthly Subscription</b>
-            <p>Save 20% + Free Delivery</p>
-        </div>
-        <button onclick="goSubscribe()">Subscribe →</button>
-    </div>
-  
-
-    <div class="bottom">
-  <div class="active">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>Home
-  </div>
-  <div onclick="location.href='my-subscription.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg></span>Subscription
-  </div>
-  <div onclick="location.href='orders.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg></span>Orders
-  </div>
-  <div onclick="location.href='profile.html'">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>Profile
-  </div>
-</div>
-
-    <div id="toast"></div>
-
-    <script>
-        let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-        
-          function goSubscribe(){
-            if(!currentUser){
-              localStorage.setItem('redirectAfterLogin','index.html');
-              location.href = 'login.html';
-            } else {
-              location.href = 'index.html';
-            }
-          }
-        
-         if(currentUser && currentUser.name){
-  document.getElementById('greetName').innerText = 'Hello, ' + currentUser.name + ' 👋';
-
-  let pic = currentUser.photo || currentUser.profilePic || currentUser.image;
-  let picEl = document.getElementById('profilePic');
-  if(pic){
-    picEl.innerHTML = `<img src="${pic}">`;
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function goSubscribe(){
+  if(!currentUser){
+    localStorage.setItem('redirectAfterLogin','index.html');
+    location.href = 'login.html';
   } else {
-    picEl.innerText = currentUser.name.trim().charAt(0).toUpperCase();
+    location.href = 'index.html';
   }
 }
-        
-   let products = [];
+
+if(currentUser && currentUser.name){
+  document.getElementById('greetName').innerText = 'Hello, ' + currentUser.name;
+  let pic = currentUser.photo || currentUser.profilePic || currentUser.image;
+  let picEl = document.getElementById('profilePic');
+  if(pic){ picEl.innerHTML = '<img src="' + esc(pic) + '" alt="">'; }
+  else { picEl.innerText = currentUser.name.trim().charAt(0).toUpperCase(); }
+}
+
+// Paneer was removed from the shop (old orders still show it). Filter it
+// out of server results too, since the backend DB may still contain it.
+let removedIds = {4:true};
+function isRemovedProduct(p){
+  return /paneer|panner/i.test((p.name || '') + ' ' + (p.cat || '') + ' ' + (p.img || ''));
+}
+function pruneCart(){
+  let changed = false;
+  Object.keys(cart).forEach(id => {
+    if(removedIds[id]){ delete cart[id]; changed = true; }
+  });
+  if(changed) saveCart();
+  return changed;
+}
+
+// Server products use cat: cow | buffalo | other ("other" = curd).
+function clientCat(p){
+  if(p.cat === 'cow' || p.cat === 'buffalo') return p.cat;
+  return 'curd';
+}
 
 async function loadProducts(){
   try{
-    let res = await fetch('https://dudhwala-0cw2.onrender.com/api/products');
-    products = (await res.json()).products || [];
+    let res = await fetch(API + '/api/products');
+    let serverProducts = (await res.json()).products || [];
+    serverProducts.forEach(p => { if(isRemovedProduct(p)) removedIds[p.id] = true; });
+    products = serverProducts.filter(p => !isRemovedProduct(p));
   }catch(e){
     products = [
       {id:1, name:'Cow Milk Pouch', desc:'500ml • Fresh', price:30, img:'cow-milk.jpg', cat:'cow'},
       {id:2, name:'Buffalo Milk Pouch', desc:'500ml • Creamy', price:40, img:'buffalo-milk.jpg', cat:'buffalo'},
-      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'},
-      {id:4, name:'Soft Paneer', desc:'200g • Fresh', price:85, img:'soft-panner.jpg', cat:'other'}
+      {id:3, name:'Fresh Curd', desc:'500g • Thick', price:35, img:'fresh-curd.jpg', cat:'other'}
     ];
   }
-  render('all');
+  pruneCart();
+  render();
 }
+
+function render(){
+  let visible = products.filter(p =>
+    (activeCat === 'all' || clientCat(p) === activeCat) &&
+    (!searchText || (p.name + ' ' + p.desc).toLowerCase().includes(searchText)));
+  document.getElementById('prodCount').innerText =
+    visible.length + (visible.length === 1 ? ' item' : ' items');
+  document.getElementById('productGrid').innerHTML = visible.length
+    ? visible.map(p => {
+        let qty = cart[p.id] || 0;
+        let isMilk = (p.id === 1 || p.id === 2);
+        let btn = isMilk
+          ? '<button class="add" onclick="addToCart(' + p.id + ')">Subscribe</button>'
+          : qty === 0
+            ? '<button class="add" onclick="addToCart(' + p.id + ')">ADD +</button>'
+            : '<div class="qtybox"><button onclick="changeQty(' + p.id + ',-1)" aria-label="Decrease">−</button><b>' + qty + '</b><button onclick="changeQty(' + p.id + ',1)" aria-label="Increase">+</button></div>';
+        return '<article class="prod">'
+          + '<div class="img"><img src="' + esc(p.img) + '" alt="' + esc(p.name) + '"></div>'
+          + '<h4>' + esc(p.name) + '</h4><p>' + esc(p.desc) + '</p>'
+          + '<div class="price-row"><b>₹' + p.price + '</b>' + btn + '</div></article>';
+      }).join('')
+    : '<div class="empty" style="grid-column:1/-1">No products match your search.<br>Try “milk” or “curd”.</div>';
+  updateCartCount();
+}
+
+document.getElementById('cats').addEventListener('click', e => {
+  let btn = e.target.closest('[data-cat]');
+  if(!btn) return;
+  activeCat = btn.dataset.cat;
+  document.querySelectorAll('.cat').forEach(c => c.classList.toggle('active', c === btn));
+  render();
+});
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchText = e.target.value.trim().toLowerCase();
+  render();
+});
+
+function addToCart(id){
+  if(removedIds[id]) return;
+  // Milk is subscription-only (existing business rule) — go to subscribe flow.
+  if(id === 1 || id === 2){ goSubscribe(); return; }
+  cart[id] = 1;
+  saveCart();
+  showToast(products.find(p => p.id === id).name + ' added to cart!');
+  render();
+}
+function changeQty(id, n){
+  cart[id] = (cart[id] || 0) + n;
+  if(cart[id] <= 0) delete cart[id];
+  saveCart();
+  render();
+}
+async function saveCart(){
+  updateCartCount();
+  if(currentUser){
+    try{
+      await fetch(API + '/api/cart/' + currentUser.mobile, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({cart})
+      });
+    }catch(e){ console.log('Server not running'); }
+  } else {
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }
+}
+async function loadCartFromServer(){
+  if(!currentUser) return;
+  try{
+    let res = await fetch(API + '/api/cart/' + currentUser.mobile);
+    let result = await res.json();
+    cart = result.cart || {};
+    // Guest astana add kelela cart asel tar to pan ghe
+    let guestCart = JSON.parse(localStorage.getItem('cart') || '{}');
+    if(Object.keys(guestCart).length){
+      cart = {...cart, ...guestCart};
+      localStorage.removeItem('cart');
+      await saveCart();
+    }
+    pruneCart();
+    render();
+  }catch(e){ console.log('Server not running'); }
+}
+function updateCartCount(){
+  let total = Object.values(cart).reduce((a,b) => a + b, 0);
+  if(window.setCartCount) window.setCartCount(total);
+}
+let toastTimer;
+function showToast(msg){
+  let t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 2200);
+}
+
 loadProducts();
-        
-          // Login asel tar cart server varun yeil, nasel tar browser madhun
-          let cart = currentUser ? {} : JSON.parse(localStorage.getItem('cart') || '{}');
-        
-          function render(filter='all'){
-            let html = '';
-            products.filter(p => filter==='all' || p.cat===filter).forEach(p => {
-              let qty = cart[p.id] || 0;
-              let btn = qty === 0
-                ? `<button class="add" onclick="addToCart(${p.id})">ADD</button>`
-                : `<div class="qtybox"><button onclick="changeQty(${p.id},-1)">-</button><b>${qty}</b><button onclick="changeQty(${p.id},1)">+</button></div>`;
-              html += `<div class="prod">
-                <div class="img"><img src="${p.img}"></div>
-                <h4>${p.name}</h4><p>${p.desc}</p>
-                <div class="price-row"><b>₹${p.price}</b>${btn}</div>
-              </div>`;
-            });
-            document.getElementById('productGrid').innerHTML = html;
-            updateCartCount();
-          }
-        
-          function filterCat(el, cat){
-            document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            render(cat);
-          }
-        
-          function addToCart(id){
-            if(id === 1 || id === 2){
-              goSubscribe();
-              return;
-            }
-            cart[id] = 1;
-            saveCart();
-            showToast(products.find(p=>p.id===id).name + ' added to cart!');
-            render('all');
-          }
-        
-          function changeQty(id, n){
-            cart[id] = (cart[id] || 0) + n;
-            if(cart[id] <= 0) delete cart[id];
-            saveCart();
-            render('all');
-          }
-        
-          async function saveCart(){
-            updateCartCount();
-            if(currentUser){
-              try{
-                await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile, {
-                  method:'PUT',
-                  headers:{'Content-Type':'application/json'},
-                  body: JSON.stringify({cart})
-                });
-              }catch(e){ console.log('Server not running'); }
-            } else {
-              localStorage.setItem('cart', JSON.stringify(cart));
-            }
-          }
-        
-          async function loadCartFromServer(){
-            if(!currentUser) return;
-            try{
-              let res = await fetch('https://dudhwala-0cw2.onrender.com/api/cart/' + currentUser.mobile);
-              let result = await res.json();
-              cart = result.cart || {};
-        
-              // Guest astana add kelela cart asel tar to pan ghe
-              let guestCart = JSON.parse(localStorage.getItem('cart') || '{}');
-              if(Object.keys(guestCart).length){
-                cart = {...cart, ...guestCart};
-                localStorage.removeItem('cart');
-                await saveCart();
-              }
-              render('all');
-            }catch(e){ console.log('Server not running'); }
-          }
-        
-          function updateCartCount(){
-            let total = Object.values(cart).reduce((a,b)=>a+b,0);
-            document.getElementById('cartCount').innerText = total;
-          }
-        
-          function showToast(msg){
-            let t = document.getElementById('toast');
-            t.innerText = msg;
-            t.style.display = 'block';
-            setTimeout(()=> t.style.display='none', 2000);
-          }
-        
-          async function getLiveLocation(){
-            document.getElementById('city').innerText = 'Getting location...';
-            document.getElementById('area').innerText = 'Please wait';
-        
-            if(!navigator.geolocation){
-              document.getElementById('city').innerText = 'Pimpri, Pune';
-              document.getElementById('area').innerText = 'Shanti Nagar';
-              return;
-            }
-        
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-              let lat = pos.coords.latitude;
-              let lon = pos.coords.longitude;
-              localStorage.setItem('liveLocation', JSON.stringify({lat, lon}));
-        
-              try{
-                let res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
-                let data = await res.json();
-                let a = data.address;
-                let area = a.suburb || a.neighbourhood || a.village || a.town || 'My Area';
-                let city = a.city || a.town || a.county || 'Pune';
-        
-                document.getElementById('city').innerText = city + ', ' + (a.state || '');
-                document.getElementById('area').innerText = area;
-                showToast('📍 Location found: ' + area);
-              }catch(e){
-                document.getElementById('city').innerText = lat.toFixed(4) + ', ' + lon.toFixed(4);
-                document.getElementById('area').innerText = 'Live Location';
-              }
-            }, () => {
-              document.getElementById('city').innerText = 'Pimpri, Pune';
-              document.getElementById('area').innerText = 'Shanti Nagar';
-              showToast('Please allow location permission');
-            }, {enableHighAccuracy:true});
-          }
-        
-          // getLiveLocation();
-          render();
-          loadCartFromServer();
-    </script>
-    <script src="header.js"></script>
+loadCartFromServer();
+</script>
+<script src="bottom-nav.js"></script>
 </body>
-
 </html>
-
-    <div id="toast"></div>
-
-    <script>
-        // tujha sagla script tasach thev
-    </script>
-
-</div>
-</body>

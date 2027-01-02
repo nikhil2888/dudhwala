@@ -62,7 +62,7 @@ function render(){
   }
   host.innerHTML = subs.map(sub => {
     let paused = String(sub.status).toUpperCase() === 'PAUSED';
-    return '<article class="card">'
+    return '<article class="card' + (paused ? '' : ' sub-active') + '">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
       + '<h3>' + esc(sub.milk) + '</h3>'
       + '<span class="badge' + (paused ? ' paused' : '') + '">● ' + esc(sub.status) + '</span></div>'
@@ -76,11 +76,11 @@ function render(){
       + (sub.extraTomorrow ? '<br><b>Extra Tomorrow:</b> +' + sub.extraTomorrow + ' Pouch' : '')
       + '</div>'
       + '<div class="btn-row">'
-      + '<button class="btn ' + (paused ? '' : 'btn-ghost') + '" onclick="togglePause(\'' + sub.id + '\')">'
-      + (paused ? 'Resume Delivery' : 'Pause Delivery') + '</button>'
+      + '<button class="btn ' + (paused ? '' : 'btn-amber') + '" onclick="togglePause(\'' + sub.id + '\')">'
+      + (paused ? 'Resume' : 'Pause') + '</button>'
+      + '<button class="btn" onclick="extra(\'' + sub.id + '\')">+ Extra Tomorrow</button>'
       + '<button class="btn btn-danger-ghost" onclick="cancelSub(\'' + sub.id + '\')">Cancel</button>'
       + '</div>'
-      + '<button class="btn btn-amber" onclick="extra(\'' + sub.id + '\')">+ Add Extra 1 Pouch Tomorrow</button>'
       + '</article>';
   }).join('');
 }

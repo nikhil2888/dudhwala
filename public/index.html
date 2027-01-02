@@ -239,6 +239,7 @@ async function subscribe(){
     if(result.subscription) data = result.subscription;
     localStorage.setItem('mySub', JSON.stringify(data));
     showToast(result.message || 'Subscription successful!');
+    if(window.maybeAskPush) setTimeout(window.maybeAskPush, 900);
   }catch(e){
     // Server unreachable — keep a local copy so My Subscription still shows it.
     data.id = data.id || Date.now();

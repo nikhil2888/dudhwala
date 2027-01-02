@@ -15,7 +15,7 @@ const DB_FILE = path.join(__dirname, 'data.json');
 function readDB(){
   if(!fs.existsSync(DB_FILE)){
     fs.writeFileSync(DB_FILE, JSON.stringify({
-      users:[], subscriptions:[], carts:{}, orders:[], deliveries:[], products:[]
+      users:[], subscriptions:[], carts:{}, orders:[], deliveries:[], products:[], pushSubscriptions:{}, vapid:null
     }, null, 2));
   }
   let db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -24,6 +24,8 @@ function readDB(){
   if(!db.carts) db.carts = {};
   if(!db.orders) db.orders = [];
   if(!db.deliveries) db.deliveries = [];
+  if(!db.pushSubscriptions) db.pushSubscriptions = {};
+  if(db.vapid === undefined) db.vapid = null;
   // Junya subscription la id nasel tar de
   db.subscriptions.forEach((s, i) => { if(!s.id) s.id = Date.now() + i; });
   if(!db.products || !db.products.length){
@@ -116,6 +118,89 @@ app.use('/api/admin', (req, res, next) => {
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
+
+// ---------- PUSH NOTIFICATIONS (order & delivery updates only) ----------
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { console.log('web-push not installed; push disabled'); }
+
+function getVapidKeys(db){
+  if(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY){
+    return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+  }
+  if(!webpush) return null;
+  if(!db.vapid || !db.vapid.publicKey || !db.vapid.privateKey){
+    db.vapid = webpush.generateVAPIDKeys();
+    writeDB(db);
+  }
+  return db.vapid;
+}
+function pushReady(db){
+  if(!webpush) return null;
+  const keys = getVapidKeys(db);
+  if(!keys) return null;
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@dudhwala.example', keys.publicKey, keys.privateKey);
+  return keys;
+}
+// Fire-and-forget: never breaks the main request.
+function sendPushToCustomer(mobile, title, body, url){
+  if(!mobile) return;
+  setImmediate(async () => {
+    try{
+      let db = readDB();
+      if(!pushReady(db)) return;
+      let subs = db.pushSubscriptions[String(mobile)] || [];
+      if(!subs.length) return;
+      let payload = JSON.stringify({ title, body, url: url || '/orders.html' });
+      let dead = [];
+      await Promise.all(subs.map(async (sub) => {
+        try{ await webpush.sendNotification(sub, payload); }
+        catch(e){ if(e && (e.statusCode === 404 || e.statusCode === 410)) dead.push(sub.endpoint); }
+      }));
+      if(dead.length){
+        let db2 = readDB();
+        let list = db2.pushSubscriptions[String(mobile)] || [];
+        db2.pushSubscriptions[String(mobile)] = list.filter(x => !dead.includes(x.endpoint));
+        writeDB(db2);
+      }
+    }catch(e){ console.log('Push send failed:', e && e.message); }
+  });
+}
+
+app.get('/api/push/public-key', (req, res) => {
+  let db = readDB();
+  let keys = pushReady(db);
+  if(!keys) return res.status(503).json({success:false, message:'Push not configured on server'});
+  res.json({success:true, publicKey: keys.publicKey});
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+  let {mobile, subscription} = req.body || {};
+  if(!mobile || !subscription || !subscription.endpoint){
+    return res.json({success:false, message:'mobile and subscription required'});
+  }
+  let db = readDB();
+  let list = db.pushSubscriptions[String(mobile)] || [];
+  list = list.filter(x => x.endpoint !== subscription.endpoint);
+  list.push(subscription);
+  db.pushSubscriptions[String(mobile)] = list;
+  writeDB(db);
+  res.json({success:true, message:'Push subscription saved'});
+});
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  let {mobile, endpoint} = req.body || {};
+  if(!mobile) return res.json({success:false, message:'mobile required'});
+  let db = readDB();
+  if(endpoint){
+    db.pushSubscriptions[String(mobile)] = (db.pushSubscriptions[String(mobile)] || [])
+      .filter(x => x.endpoint !== endpoint);
+  } else {
+    delete db.pushSubscriptions[String(mobile)];
+  }
+  writeDB(db);
+  res.json({success:true, message:'Push subscription removed'});
 });
 
 // ---------- PRODUCTS (Dynamic Price) ----------
@@ -279,6 +364,7 @@ app.post('/api/order', (req, res) => {
   db.orders.push(order);
   writeDB(db);
   console.log('New order:', order);
+  sendPushToCustomer(order.mobile, 'Order placed', 'Your DudhWala order is placed. We will update you on delivery.', '/orders.html');
   res.json({success:true, message:'Order placed successfully!', order});
 });
 
@@ -351,8 +437,12 @@ app.put('/api/admin/order/:id', (req, res) => {
   let db = readDB();
   let o = db.orders.find(x => x.id == req.params.id);
   if(!o) return res.json({success:false, message:'Order not found'});
+  let oldStatus = o.status;
   o.status = req.body.status;
   writeDB(db);
+  if(req.body.status && req.body.status !== oldStatus){
+    sendPushToCustomer(o.mobile, 'Order update', 'Your order status is now ' + req.body.status + '.', '/orders.html');
+  }
   res.json({success:true, message:'Order updated!', order:o});
 });
 
@@ -378,6 +468,11 @@ app.post('/api/admin/delivery', (req, res) => {
   }
   writeDB(db);
   console.log('Delivery marked:', req.body);
+  if(status === 'DELIVERED'){
+    sendPushToCustomer(mobile, 'Milk delivered', (req.body.milk || 'Milk') + ' x ' + (req.body.qty || 1) + ' pouch delivered. Enjoy!', '/my-subscription.html');
+  } else if(status === 'NOT_DELIVERED'){
+    sendPushToCustomer(mobile, 'Delivery update', 'Sorry, your milk could not be delivered today. Please contact us.', '/my-subscription.html');
+  }
   res.json({success:true, message:'Delivery marked as ' + status});
 });
 

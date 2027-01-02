@@ -180,6 +180,10 @@ function saveAddress(){
   showToast('Address saved!');
 }
 function useLiveLocation(){
+  if(window.requestLocationPermission && !useLiveLocation._allowed){
+    window.requestLocationPermission(function(){ useLiveLocation._allowed = true; useLiveLocation(); useLiveLocation._allowed = false; });
+    return;
+  }
   document.getElementById('showAddress').innerText = 'Getting live location...';
   if(!navigator.geolocation){
     document.getElementById('showAddress').innerText = deliveryAddress || 'Location not supported on this device.';

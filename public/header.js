@@ -34,6 +34,15 @@
     + '<span class="pin-tile">' + ICON.pin + '</span>'
     + '<span class="loc-text"><small>Delivering to</small><b><span id="area">Shanti Nagar</span>, <span id="city">Pimpri, Pune</span></b></span>'
     + ICON.chev + '</button></header>'
+    + '<div id="locPopup" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(23,53,31,.45);align-items:flex-end;justify-content:center">'
+    + '<div style="background:#fff;width:min(430px,100%);border-radius:28px 28px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(0,0,0,.25)">'
+    + '<div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#eaf6ee;display:grid;place-items:center;color:#14663c">' + ICON.pin.replace('<svg','<svg width="30" height="30"') + '</div>'
+    + '<h3 style="font-size:21px;letter-spacing:-.4px;margin-bottom:8px">Allow location?</h3>'
+    + '<p style="color:#6b7a6e;font-weight:650;line-height:1.55;margin-bottom:20px">DudhWala uses your location to show your delivery area and deliver fresh milk to the right address.</p>'
+    + '<div style="display:flex;gap:10px">'
+    + '<button id="locCancel" style="flex:1;padding:15px;border-radius:999px;border:2px solid #eadfc8;background:#fff;color:#17351f;font-weight:950;font-size:15px">Cancel</button>'
+    + '<button id="locAllow" style="flex:1;padding:15px;border-radius:999px;border:0;background:#14663c;color:#fff;font-weight:950;font-size:15px">Allow</button>'
+    + '</div></div></div>'
     + '<div id="bellPanel"><div class="noti-head"><h4>Notifications</h4>'
     + '<button id="clearNotiBtn">Clear All</button></div><div id="notiList">Loading...</div></div>';
 
@@ -62,7 +71,32 @@
     if (a) a.innerText = area;
     if (c) c.innerText = city;
   }
-  window.getLiveLocation = function () {
+  var locCallback = null;
+  window.requestLocationPermission = function (cb) {
+    locCallback = cb || null;
+    var pop = document.getElementById('locPopup');
+    if (pop) pop.style.display = 'flex';
+  };
+  function hideLocPopup() {
+    var pop = document.getElementById('locPopup');
+    if (pop) pop.style.display = 'none';
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'locAllow') {
+      hideLocPopup();
+      if (locCallback) { var cb = locCallback; locCallback = null; cb(); }
+      else detectLocation();
+    }
+    if (e.target && (e.target.id === 'locCancel' || e.target.id === 'locPopup')) {
+      hideLocPopup(); locCallback = null;
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('savedLocation') || 'null'); } catch (err) {}
+      if (saved && saved.area) setLoc(saved.area, saved.city || '');
+      else setLoc('Shanti Nagar', 'Pimpri, Pune');
+    }
+  });
+  window.getLiveLocation = function () { window.requestLocationPermission(null); };
+  function detectLocation() {
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem('savedLocation') || 'null'); } catch (e) {}
     if (saved && saved.area) setLoc(saved.area, saved.city || '');
@@ -196,7 +230,12 @@
     if (panel && !panel.contains(e.target)) panel.style.display = 'none';
   });
 
-  getLiveLocation();
+  (function () {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('savedLocation') || 'null'); } catch (e) {}
+    if (saved && saved.area) detectLocation();
+    else window.requestLocationPermission(null);
+  })();
   loadNotifications();
   setInterval(loadNotifications, 15000);
 })();

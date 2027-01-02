@@ -190,6 +190,7 @@ async function order(){
     });
     let result = await res.json();
     showToast(result.message || 'Order placed successfully!');
+    if(window.maybeAskPush) setTimeout(window.maybeAskPush, 900);
     cart = {};
     await saveCart();
     setTimeout(() => location.href = 'orders.html', 700);

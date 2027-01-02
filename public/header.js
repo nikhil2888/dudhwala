@@ -21,6 +21,11 @@
     + '<path d="M21 36c6-5 10 2 15-1 3-2 5-1 7 1v16a7 7 0 0 1-7 7h-8a7 7 0 0 1-7-7z" fill="#35a866"/>'
     + '<path d="M26 6h12v5H26z" fill="#f2b84b"/></svg>';
 
+  if (!document.querySelector('link[rel="manifest"]')) {
+    var mf = document.createElement('link');
+    mf.rel = 'manifest'; mf.href = '/manifest.json';
+    document.head.appendChild(mf);
+  }
   host.innerHTML =
     '<header class="app-header"><div class="header-row">'
     + '<div class="brand" onclick="location.href=\'home.html\'" role="link" aria-label="DudhWala home">'
@@ -43,8 +48,21 @@
     + '<button id="locCancel" style="flex:1;padding:15px;border-radius:999px;border:2px solid #eadfc8;background:#fff;color:#17351f;font-weight:950;font-size:15px">Cancel</button>'
     + '<button id="locAllow" style="flex:1;padding:15px;border-radius:999px;border:0;background:#14663c;color:#fff;font-weight:950;font-size:15px">Allow</button>'
     + '</div></div></div>'
+    + '<div id="pushPopup" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(23,53,31,.45);align-items:flex-end;justify-content:center">'
+    + '<div style="background:#fff;width:min(430px,100%);border-radius:28px 28px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(0,0,0,.25)">'
+    + '<div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#eaf6ee;display:grid;place-items:center;color:#14663c">' + ICON.bell.replace('<svg','<svg width="30" height="30"') + '</div>'
+    + '<h3 style="font-size:21px;letter-spacing:-.4px;margin-bottom:8px">Allow notifications?</h3>'
+    + '<p style="color:#6b7a6e;font-weight:650;line-height:1.55;margin-bottom:20px">Get updates only for your orders and milk delivery. No spam, no offers.</p>'
+    + '<div style="display:flex;gap:10px">'
+    + '<button id="pushCancel" style="flex:1;padding:15px;border-radius:999px;border:2px solid #eadfc8;background:#fff;color:#17351f;font-weight:950;font-size:15px">Cancel</button>'
+    + '<button id="pushAllow" style="flex:1;padding:15px;border-radius:999px;border:0;background:#14663c;color:#fff;font-weight:950;font-size:15px">Allow</button>'
+    + '</div></div></div>'
     + '<div id="bellPanel"><div class="noti-head"><h4>Notifications</h4>'
-    + '<button id="clearNotiBtn">Clear All</button></div><div id="notiList">Loading...</div></div>';
+    + '<button id="clearNotiBtn">Clear All</button></div><div id="notiList">Loading...</div>'
+    + '<div style="padding:12px 16px 16px;border-top:1px solid #f3ead2">'
+    + '<button id="pushTestBtn" style="width:100%;padding:13px;border-radius:999px;border:0;background:#14663c;color:#fff;font-weight:950;font-size:14px">Send test notification</button>'
+    + '<div id="pushStatus" style="color:#6b7a6e;font-weight:650;font-size:12px;text-align:center;margin-top:9px;line-height:1.5"></div>'
+    + '</div></div>';
 
   // Cart badge — pages call window.setCartCount(n) after loading their cart.
   window.setCartCount = function (n) {
@@ -150,6 +168,117 @@
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   };
 
+
+  // Push notifications — order & delivery updates only.
+  function pushSupported() {
+    return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function toastPush(msg, silent) {
+    var st = document.getElementById('pushStatus');
+    if (st) st.textContent = msg;
+    if (!silent && window.showToast) showToast(msg);
+  }
+  async function enablePush(silent) {
+    if (!currentUser) { if (!silent) location.href = 'login.html'; return false; }
+    if (!pushSupported()) {
+      toastPush(isIOS() && !isStandalone()
+        ? 'On iPhone: tap Share, then Add to Home Screen, open DudhWala from Home Screen, then allow notifications'
+        : 'Notifications are not supported on this device/browser', silent);
+      return false;
+    }
+    try {
+      var perm = Notification.permission;
+      if (perm !== 'granted') perm = await Notification.requestPermission();
+      localStorage.setItem('pushChoice', perm);
+      if (perm !== 'granted') {
+        toastPush('Notifications blocked. Allow them in browser settings to get delivery updates', silent);
+        return false;
+      }
+      var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      await navigator.serviceWorker.ready;
+      var keyRes = await fetch(API + '/api/push/public-key', { cache: 'no-store' });
+      var keyData = await keyRes.json();
+      if (!keyData.success || !keyData.publicKey) throw new Error('server push key missing');
+      var appKey = urlBase64ToUint8Array(keyData.publicKey);
+      var sub = await reg.pushManager.getSubscription();
+      if (sub && sub.options && sub.options.applicationServerKey) {
+        var existing = new Uint8Array(sub.options.applicationServerKey);
+        var same = existing.length === appKey.length && existing.every(function (v, i) { return v === appKey[i]; });
+        if (!same) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      }
+      var saveRes = await fetch(API + '/api/push/subscribe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: currentUser.mobile, subscription: sub.toJSON ? sub.toJSON() : sub })
+      });
+      var saveData = await saveRes.json();
+      if (!saveRes.ok || !saveData.success) throw new Error(saveData.message || 'subscription not saved');
+      localStorage.setItem('pushChoice', 'granted');
+      toastPush('Notifications on! Order & delivery updates will reach you', silent);
+      return true;
+    } catch (e) {
+      toastPush('Could not enable notifications: ' + ((e && e.message) || 'try again'), silent);
+      return false;
+    }
+  }
+  window.enablePushNotifications = function () { return enablePush(false); };
+  window.sendTestPush = async function () {
+    if (!currentUser) { location.href = 'login.html'; return; }
+    if (!pushSupported()) { enablePush(false); return; }
+    if (Notification.permission !== 'granted') { window.requestPushPermission(); return; }
+    toastPush('Sending test notification...', false);
+    var ok = await enablePush(true);
+    if (!ok) return;
+    try {
+      var res = await fetch(API + '/api/push/test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: currentUser.mobile })
+      });
+      var data = await res.json();
+      toastPush(data.message || (data.success ? 'Test notification sent' : 'Test failed'), false);
+    } catch (e) { toastPush('Test failed: could not reach server', false); }
+  };
+  window.requestPushPermission = function () {
+    if (!currentUser) return;
+    var pop = document.getElementById('pushPopup');
+    if (pop) pop.style.display = 'flex';
+  };
+  // Ask once (after order/subscribe/bell tap), never spam on every load.
+  window.maybeAskPush = function () {
+    if (!currentUser) return;
+    if (localStorage.getItem('pushChoice')) return;
+    if (pushSupported() && Notification.permission === 'granted') { enablePush(true); return; }
+    window.requestPushPermission();
+  };
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'pushAllow') {
+      document.getElementById('pushPopup').style.display = 'none';
+      enablePush();
+    }
+    if (e.target && (e.target.id === 'pushCancel' || e.target.id === 'pushPopup')) {
+      document.getElementById('pushPopup').style.display = 'none';
+      localStorage.setItem('pushChoice', 'cancelled');
+    }
+  });
+  // If already granted earlier, keep subscription fresh silently.
+  if (currentUser && pushSupported() && Notification.permission === 'granted') {
+    enablePush(true);
+  }
+
   // Bell — delivery notifications (seenNoti_/clearedNoti_ keys preserved)
   var notifications = [];
   function esc(s) {
@@ -217,6 +346,7 @@
   document.getElementById('bellBtn').onclick = function (e) {
     e.stopPropagation();
     if (!currentUser) { location.href = 'login.html'; return; }
+    if (!localStorage.getItem('pushChoice')) window.maybeAskPush();
     var panel = document.getElementById('bellPanel');
     var isOpen = panel.style.display === 'block';
     panel.style.display = isOpen ? 'none' : 'block';
@@ -225,6 +355,8 @@
       renderNotifications();
     }, 800);
   };
+  var testBtn = document.getElementById('pushTestBtn');
+  if (testBtn) testBtn.onclick = function (e) { e.stopPropagation(); window.sendTestPush(); };
   document.addEventListener('click', function (e) {
     var panel = document.getElementById('bellPanel');
     if (panel && !panel.contains(e.target)) panel.style.display = 'none';

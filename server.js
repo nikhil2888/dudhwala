@@ -15,7 +15,7 @@ const DB_FILE = path.join(__dirname, 'data.json');
 function readDB(){
   if(!fs.existsSync(DB_FILE)){
     fs.writeFileSync(DB_FILE, JSON.stringify({
-      users:[], subscriptions:[], carts:{}, orders:[], deliveries:[], products:[]
+      users:[], subscriptions:[], carts:{}, orders:[], deliveries:[], products:[], pushSubscriptions:{}, vapid:null
     }, null, 2));
   }
   let db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -24,6 +24,8 @@ function readDB(){
   if(!db.carts) db.carts = {};
   if(!db.orders) db.orders = [];
   if(!db.deliveries) db.deliveries = [];
+  if(!db.pushSubscriptions) db.pushSubscriptions = {};
+  if(db.vapid === undefined) db.vapid = null;
   // Junya subscription la id nasel tar de
   db.subscriptions.forEach((s, i) => { if(!s.id) s.id = Date.now() + i; });
   if(!db.products || !db.products.length){
@@ -116,6 +118,133 @@ app.use('/api/admin', (req, res, next) => {
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
+
+// ---------- PUSH NOTIFICATIONS (order & delivery updates only) ----------
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { console.log('web-push not installed; push disabled'); }
+
+function getVapidKeys(db){
+  if(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY){
+    return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+  }
+  if(!webpush) return null;
+  if(!db.vapid || !db.vapid.publicKey || !db.vapid.privateKey){
+    db.vapid = webpush.generateVAPIDKeys();
+    writeDB(db);
+  }
+  return db.vapid;
+}
+function pushReady(db){
+  if(!webpush) return null;
+  const keys = getVapidKeys(db);
+  if(!keys) return null;
+  let subject = process.env.VAPID_SUBJECT || 'https://dudhwala-0cw2.onrender.com';
+  if(/\.example\b/.test(subject)) subject = 'https://dudhwala-0cw2.onrender.com';
+  webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
+  return keys;
+}
+function pushMobileKey(mobile){
+  let d = String(mobile == null ? '' : mobile).replace(/\D/g, '');
+  if(d.length > 10) d = d.slice(-10);
+  return d || String(mobile == null ? '' : mobile).trim();
+}
+function pushSubsFor(db, mobile){
+  let key = pushMobileKey(mobile), seen = new Set(), out = [];
+  Object.keys(db.pushSubscriptions || {}).forEach(k => {
+    if(pushMobileKey(k) !== key) return;
+    (db.pushSubscriptions[k] || []).forEach(sub => {
+      if(sub && sub.endpoint && !seen.has(sub.endpoint)){ seen.add(sub.endpoint); out.push(sub); }
+    });
+  });
+  return out;
+}
+async function sendPushNow(mobile, title, body, url){
+  let result = { subscriptions: 0, sent: 0, failed: 0, errors: [] };
+  if(!mobile) { result.errors.push('no mobile'); return result; }
+  try{
+    let db = readDB();
+    if(!pushReady(db)){ result.errors.push('push not configured on server'); return result; }
+    let subs = pushSubsFor(db, mobile);
+    result.subscriptions = subs.length;
+    if(!subs.length){ result.errors.push('no subscription saved for this mobile'); return result; }
+    let payload = JSON.stringify({ title, body, url: url || '/orders.html' });
+    let dead = [];
+    await Promise.all(subs.map(async (sub) => {
+      try{ await webpush.sendNotification(sub, payload); result.sent++; }
+      catch(e){
+        result.failed++;
+        result.errors.push('status ' + ((e && e.statusCode) || '?') + ': ' + ((e && e.message) || 'send failed'));
+        if(e && (e.statusCode === 404 || e.statusCode === 410)) dead.push(sub.endpoint);
+      }
+    }));
+    if(dead.length){
+      let db2 = readDB();
+      Object.keys(db2.pushSubscriptions || {}).forEach(k => {
+        db2.pushSubscriptions[k] = (db2.pushSubscriptions[k] || []).filter(x => !dead.includes(x.endpoint));
+      });
+      writeDB(db2);
+    }
+  }catch(e){ result.errors.push((e && e.message) || 'push failed'); console.log('Push send failed:', e && e.message); }
+  return result;
+}
+// Fire-and-forget: never breaks the main request.
+function sendPushToCustomer(mobile, title, body, url){
+  setImmediate(() => { sendPushNow(mobile, title, body, url).catch(() => {}); });
+}
+
+app.get('/api/push/public-key', (req, res) => {
+  let db = readDB();
+  let keys = pushReady(db);
+  if(!keys) return res.status(503).json({success:false, message:'Push not configured on server'});
+  res.json({success:true, publicKey: keys.publicKey});
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+  let {mobile, subscription} = req.body || {};
+  if(!mobile || !subscription || !subscription.endpoint){
+    return res.json({success:false, message:'mobile and subscription required'});
+  }
+  let db = readDB();
+  let list = pushSubsFor(db, mobile);
+  list = list.filter(x => x.endpoint !== subscription.endpoint);
+  list.push(subscription);
+  db.pushSubscriptions[pushMobileKey(mobile)] = list;
+  writeDB(db);
+  res.json({success:true, message:'Push subscription saved', subscriptions:list.length});
+});
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  let {mobile, endpoint} = req.body || {};
+  if(!mobile) return res.json({success:false, message:'mobile required'});
+  let db = readDB();
+  let key = pushMobileKey(mobile);
+  Object.keys(db.pushSubscriptions || {}).forEach(k => {
+    if(pushMobileKey(k) !== key) return;
+    if(endpoint) db.pushSubscriptions[k] = (db.pushSubscriptions[k] || []).filter(x => x.endpoint !== endpoint);
+    else delete db.pushSubscriptions[k];
+  });
+  writeDB(db);
+  res.json({success:true, message:'Push subscription removed'});
+});
+
+const pushTestAttempts = new Map();
+app.post('/api/push/test', async (req, res) => {
+  let mobile = (req.body || {}).mobile;
+  if(!mobile) return res.status(400).json({success:false, message:'mobile required'});
+  let rateKey = pushMobileKey(mobile) + '|' + req.ip;
+  let now = Date.now();
+  let hits = (pushTestAttempts.get(rateKey) || []).filter(t => now - t < 10 * 60 * 1000);
+  if(hits.length >= 5) return res.status(429).json({success:false, message:'Too many test notifications. Wait 10 minutes.'});
+  hits.push(now); pushTestAttempts.set(rateKey, hits);
+  let r = await sendPushNow(mobile, 'DudhWala test notification',
+    'Push notifications are working. Order & delivery updates will reach you here.', '/orders.html');
+  res.json({ success: r.sent > 0, subscriptions: r.subscriptions, sent: r.sent,
+    failed: r.failed, errors: r.errors,
+    message: r.sent > 0 ? 'Test notification sent to ' + r.sent + ' device(s)'
+      : (r.subscriptions === 0 ? 'No subscription saved for this mobile. Tap Allow notifications first.'
+                                 : 'Send failed: ' + (r.errors[0] || 'unknown error')) });
 });
 
 // ---------- PRODUCTS (Dynamic Price) ----------
@@ -279,6 +408,7 @@ app.post('/api/order', (req, res) => {
   db.orders.push(order);
   writeDB(db);
   console.log('New order:', order);
+  sendPushToCustomer(order.mobile, 'Order placed', 'Your DudhWala order is placed. We will update you on delivery.', '/orders.html');
   res.json({success:true, message:'Order placed successfully!', order});
 });
 
@@ -351,8 +481,12 @@ app.put('/api/admin/order/:id', (req, res) => {
   let db = readDB();
   let o = db.orders.find(x => x.id == req.params.id);
   if(!o) return res.json({success:false, message:'Order not found'});
+  let oldStatus = o.status;
   o.status = req.body.status;
   writeDB(db);
+  if(req.body.status && req.body.status !== oldStatus){
+    sendPushToCustomer(o.mobile, 'Order update', 'Your order status is now ' + req.body.status + '.', '/orders.html');
+  }
   res.json({success:true, message:'Order updated!', order:o});
 });
 
@@ -365,20 +499,35 @@ app.delete('/api/admin/order/:id', (req, res) => {
 
 // ---------- DELIVERY (Admin marks) ----------
 app.post('/api/admin/delivery', (req, res) => {
+  let {mobile, date, status, subId} = req.body || {};
+  if(!mobile || !date || !['DELIVERED','NOT_DELIVERED'].includes(status)){
+    return res.status(400).json({success:false, message:'mobile, date and valid status required'});
+  }
   let db = readDB();
-  let {mobile, date, status, subId} = req.body;
-  let existing = db.deliveries.find(d =>
-    d.date === date && (subId ? d.subId == subId : d.mobile === mobile));
+  let existing = db.deliveries.find(d => d.date === date &&
+    ((subId != null && d.subId != null && String(d.subId) === String(subId)) ||
+     String(d.mobile || '').trim() === String(mobile).trim()));
+  let record;
   if(existing){
     existing.status = status;
     existing.qty = req.body.qty;
     existing.milk = req.body.milk;
+    if(subId != null) existing.subId = subId;
+    existing.mobile = mobile;
+    if(req.body.name) existing.name = req.body.name;
+    record = existing;
   } else {
-    db.deliveries.push({...req.body, id: Date.now()});
+    record = {...req.body, id: Date.now()};
+    db.deliveries.push(record);
   }
   writeDB(db);
   console.log('Delivery marked:', req.body);
-  res.json({success:true, message:'Delivery marked as ' + status});
+  if(status === 'DELIVERED'){
+    sendPushToCustomer(mobile, 'Milk delivered', (req.body.milk || 'Milk') + ' x ' + (req.body.qty || 1) + ' pouch delivered. Enjoy!', '/my-subscription.html');
+  } else if(status === 'NOT_DELIVERED'){
+    sendPushToCustomer(mobile, 'Delivery update', 'Sorry, your milk could not be delivered today. Please contact us.', '/my-subscription.html');
+  }
+  res.json({success:true, message:'Delivery marked as ' + status, delivery: record});
 });
 
 app.get('/api/deliveries/:mobile', (req, res) => {
@@ -390,7 +539,7 @@ app.get('/api/deliveries/:mobile', (req, res) => {
 app.delete('/api/admin/delivery/:mobile/:date', (req, res) => {
   let db = readDB();
   db.deliveries = db.deliveries.filter(d =>
-    !(d.mobile === req.params.mobile && d.date === req.params.date));
+    !(String(d.mobile || '').trim() === String(req.params.mobile).trim() && d.date === req.params.date));
   writeDB(db);
   res.json({success:true, message:'Delivery mark removed'});
 });

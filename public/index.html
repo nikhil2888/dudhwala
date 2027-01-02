@@ -199,11 +199,11 @@ function useLiveLocation(){
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
     document.getElementById('showAddress').innerText = deliveryAddress;
     showToast('Live location added!');
-  }, () => {
+  }, (err) => {
     document.getElementById('showAddress').innerText =
       deliveryAddress || 'Location permission denied. Please edit address.';
-    showToast('Please allow location permission');
-  }, {enableHighAccuracy:true});
+    showToast(err && err.code === 1 ? 'Please allow location permission in browser settings' : 'Could not detect location. Try again or edit address');
+  }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
 }
 async function subscribe(){
   if(!deliveryAddress){

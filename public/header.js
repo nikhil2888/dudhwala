@@ -56,36 +56,64 @@
   } catch (e) { /* ignore */ }
 
   // Location (savedLocation / liveLocation keys preserved)
+  var locBusy = false;
+  function setLoc(area, city) {
+    var a = document.getElementById('area'), c = document.getElementById('city');
+    if (a) a.innerText = area;
+    if (c) c.innerText = city;
+  }
   window.getLiveLocation = function () {
-    var saved = JSON.parse(localStorage.getItem('savedLocation') || 'null');
-    if (saved) {
-      document.getElementById('city').innerText = saved.city;
-      document.getElementById('area').innerText = saved.area;
-    }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('savedLocation') || 'null'); } catch (e) {}
+    if (saved && saved.area) setLoc(saved.area, saved.city || '');
+    if (locBusy) return;
     if (!navigator.geolocation) {
-      if (!saved) {
-        document.getElementById('city').innerText = 'Pimpri, Pune';
-        document.getElementById('area').innerText = 'Shanti Nagar';
-      }
+      if (!saved) setLoc('Shanti Nagar', 'Pimpri, Pune');
+      if (window.showToast) showToast('Location not supported on this device');
       return;
     }
-    navigator.geolocation.getCurrentPosition(async function (pos) {
+    locBusy = true;
+    setLoc('Detecting location…', 'please wait');
+    var done = function () { locBusy = false; };
+    var onPos = async function (pos) {
       try {
         localStorage.setItem('liveLocation', JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude }));
-        var res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude);
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+        var res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude,
+          ctrl ? { signal: ctrl.signal } : undefined);
+        if (timer) clearTimeout(timer);
         var a = (await res.json()).address || {};
-        var area = a.suburb || a.neighbourhood || a.village || a.town || 'My Area';
-        var city = (a.city || a.town || a.county || 'Pune') + ', ' + (a.state || '');
-        document.getElementById('city').innerText = city;
-        document.getElementById('area').innerText = area;
+        var area = a.suburb || a.neighbourhood || a.village || a.town || a.city || 'My Area';
+        var city = [a.city || a.town || a.county || '', a.state || ''].filter(Boolean).join(', ') || 'Pune';
+        setLoc(area, city);
         localStorage.setItem('savedLocation', JSON.stringify({ city: city, area: area }));
-      } catch (e) { /* keep saved/default location */ }
-    }, function () {
-      if (!saved) {
-        document.getElementById('city').innerText = 'Pimpri, Pune';
-        document.getElementById('area').innerText = 'Shanti Nagar';
+      } catch (e) {
+        // GPS worked but address lookup failed: keep coordinates, show saved/default.
+        if (saved && saved.area) setLoc(saved.area, saved.city || '');
+        else setLoc('My Location', 'detected');
+        if (window.showToast) showToast('Location detected, address lookup failed');
       }
-    }, { enableHighAccuracy: true });
+      done();
+    };
+    var onErr = function (err, retried) {
+      if (!retried && err && err.code !== 1) {
+        // Precise GPS timed out/unavailable: retry once with normal accuracy.
+        navigator.geolocation.getCurrentPosition(onPos, function (e2) { onErr(e2, true); },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+        return;
+      }
+      if (saved && saved.area) setLoc(saved.area, saved.city || '');
+      else setLoc('Shanti Nagar', 'Pimpri, Pune');
+      if (window.showToast) {
+        showToast(err && err.code === 1
+          ? 'Please allow location permission in browser settings'
+          : 'Could not detect location. Tap Delivering to to retry');
+      }
+      done();
+    };
+    navigator.geolocation.getCurrentPosition(onPos, function (e) { onErr(e, false); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   };
 
   // Bell — delivery notifications (seenNoti_/clearedNoti_ keys preserved)

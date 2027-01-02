@@ -1,0 +1,12 @@
+{
+  "name": "DudhWala",
+  "short_name": "DudhWala",
+  "start_url": "/home.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#14663c",
+  "icons": [
+    { "src": "/cow-milk.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

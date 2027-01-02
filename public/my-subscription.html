@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f5132">
 <title>My Subscription - DudhWala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,10 +13,10 @@
   <div id="header"></div>
 
   <div class="container">
-    <h1 class="page-title">My Subscriptions</h1>
-    <p class="page-sub">Pause, resume or add an extra pouch for tomorrow.</p>
+    <h1 class="page-title">Subscription</h1>
+    <p class="page-sub">Daily fresh milk, delivered by 6 AM. Pause anytime.</p>
     <div id="subList">Loading...</div>
-    <button class="btn" onclick="goSubscribe()">+ Add New Subscription</button>
+    <button class="btn" onclick="goSubscribe()">Start Subscription</button>
   </div>
 
   <div id="bottomNav"></div>
@@ -62,26 +63,31 @@ function render(){
   }
   host.innerHTML = subs.map(sub => {
     let paused = String(sub.status).toUpperCase() === 'PAUSED';
-    return '<article class="card">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
-      + '<h3>' + esc(sub.milk) + '</h3>'
-      + '<span class="badge' + (paused ? ' paused' : '') + '">● ' + esc(sub.status) + '</span></div>'
-      + '<div class="detail">'
-      + '<b>Name:</b> ' + esc(sub.name) + '<br>'
-      + '<b>Quantity:</b> ' + esc(sub.qty) + ' Pouch<br>'
-      + '<b>Plan:</b> ' + esc(sub.plan) + '<br>'
-      + '<b>Delivery Time:</b> ' + esc(sub.time) + '<br>'
-      + '<b>Address:</b> ' + esc(sub.address) + '<br>'
-      + '<b>Monthly Bill:</b> ' + esc(sub.total)
-      + (sub.extraTomorrow ? '<br><b>Extra Tomorrow:</b> +' + sub.extraTomorrow + ' Pouch' : '')
-      + '</div>'
+    let planName = {daily:'Daily', alternate:'Alternate day', weekly:'Weekly'}[sub.plan] || sub.plan;
+    let deliveries = {daily:30, alternate:15, weekly:4}[sub.plan] || '';
+    let timeText = String(sub.time || '');
+    let m = timeText.match(/^(\d{1,2}):(\d{2})/);
+    if(m){ let h = Number(m[1]); timeText = ((h + 11) % 12 + 1) + ':' + m[2] + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+    return '<div class="active-head"><h2>My Subscription</h2>'
+      + '<span class="status-pill' + (paused ? ' paused' : '') + '"><i></i>' + (paused ? 'Paused' : 'Active') + '</span></div>'
+      + '<article class="card sub-active">'
+      + '<h3>' + esc(sub.milk) + ' · ' + esc(sub.qty) + (Number(sub.qty) > 1 ? ' pouches' : ' pouch')
+      + ' · ' + esc(planName) + ' · ' + esc(timeText) + '</h3>'
+      + '<p class="sub-next">' + (paused
+          ? 'Deliveries are paused. Resume anytime to start again.'
+          : 'Next delivery tomorrow by ' + esc(timeText) + ' at ' + esc(sub.address) + '.') + '</p>'
+      + '<div class="ap-grid">'
+      + '<div><b>' + esc(sub.total) + '</b><span>Monthly bill</span></div>'
+      + '<div><b>' + deliveries + '</b><span>Deliveries / month</span></div>'
+      + '<div><b>' + esc(timeText) + '</b><span>Delivery time</span></div></div>'
+      + (sub.extraTomorrow ? '<div class="extra-note">+' + sub.extraTomorrow + ' extra pouch tomorrow</div>' : '')
+      + '<div class="detail"><b>Name:</b> ' + esc(sub.name) + '<br><b>Address:</b> ' + esc(sub.address) + '</div>'
       + '<div class="btn-row">'
-      + '<button class="btn ' + (paused ? '' : 'btn-ghost') + '" onclick="togglePause(\'' + sub.id + '\')">'
-      + (paused ? 'Resume Delivery' : 'Pause Delivery') + '</button>'
+      + '<button class="btn ' + (paused ? '' : 'btn-amber') + '" onclick="togglePause(\'' + sub.id + '\')">'
+      + (paused ? 'Resume' : 'Pause') + '</button>'
+      + '<button class="btn" onclick="extra(\'' + sub.id + '\')">+ Extra Tomorrow</button>'
       + '<button class="btn btn-danger-ghost" onclick="cancelSub(\'' + sub.id + '\')">Cancel</button>'
-      + '</div>'
-      + '<button class="btn btn-amber" onclick="extra(\'' + sub.id + '\')">+ Add Extra 1 Pouch Tomorrow</button>'
-      + '</article>';
+      + '</div></article>';
   }).join('');
 }
 

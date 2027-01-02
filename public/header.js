@@ -22,17 +22,18 @@
     + '<path d="M26 6h12v5H26z" fill="#f2b84b"/></svg>';
 
   host.innerHTML =
-    '<header class="app-header">'
+    '<header class="app-header"><div class="header-row">'
     + '<div class="brand" onclick="location.href=\'home.html\'" role="link" aria-label="DudhWala home">'
     + '<div class="logo-mark">' + bottle + '</div>'
     + '<div><div class="logo">Dudh<span>Wala</span></div><div class="brand-tag">FRESH EVERY MORNING</div></div></div>'
     + '<div class="header-right">'
-    + '<div class="loc" onclick="getLiveLocation()" title="Use live location">'
-    + '<span class="loc-line">' + ICON.pin + '<span id="city">Getting location...</span>' + ICON.chev + '</span>'
-    + '<b id="area">Tap here</b></div>'
-    + '<button class="icon-btn" id="bellBtn" aria-label="Notifications">' + ICON.bell + '<span class="count" id="bellCount">0</span></button>'
+    + '<button class="icon-btn" id="bellBtn" aria-label="Notifications">' + ICON.bell + '<span class="dot"></span><span class="count" id="bellCount" style="display:none">0</span></button>'
     + '<button class="icon-btn" id="cartBtn" aria-label="Cart" onclick="location.href=\'cart.html\'">' + ICON.cart + '<span class="count" id="cartCount">0</span></button>'
-    + '</div></header>'
+    + '</div></div>'
+    + '<button class="loc-btn" onclick="getLiveLocation()" title="Use live location">'
+    + '<span class="pin-tile">' + ICON.pin + '</span>'
+    + '<span class="loc-text"><small>Delivering to</small><b><span id="area">Shanti Nagar</span>, <span id="city">Pimpri, Pune</span></b></span>'
+    + ICON.chev + '</button></header>'
     + '<div id="bellPanel"><div class="noti-head"><h4>Notifications</h4>'
     + '<button id="clearNotiBtn">Clear All</button></div><div id="notiList">Loading...</div></div>';
 
@@ -41,7 +42,7 @@
     var el = document.getElementById('cartCount');
     if (!el) return;
     el.innerText = n;
-    el.style.display = n > 0 ? 'block' : 'none';
+    el.style.display = n > 0 ? 'grid' : 'none';
   };
   // Initial badge from guest cart; logged-in pages refresh it from the server.
   try {
@@ -128,7 +129,7 @@
     var unread = list.filter(function (n) { return !seen.includes(n.id); }).length;
     var c = document.getElementById('bellCount');
     c.innerText = unread;
-    c.style.display = unread ? 'block' : 'none';
+    c.style.display = unread ? 'grid' : 'none';
     document.getElementById('clearNotiBtn').style.display = list.length ? 'block' : 'none';
     document.getElementById('notiList').innerHTML = list.length
       ? list.map(function (n) {

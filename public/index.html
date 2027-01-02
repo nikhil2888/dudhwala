@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f5132">
 <title>Subscribe - DudhWala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,64 +16,58 @@
     <h1 class="page-title">Subscription</h1>
     <p class="page-sub">Daily fresh milk, delivered by 6 AM. Pause anytime.</p>
 
-    <div class="card">
-      <h3>Choose your milk</h3>
-      <div class="milk-opt">
-        <button class="active" id="cowBtn" onclick="selectMilk(this,'Cow Milk')">
-          <img src="cow-milk.jpg" alt="Cow milk">Cow Milk<small>500ml · Fresh</small><span id="cowPrice">₹30</span>
-        </button>
-        <button id="buffaloBtn" onclick="selectMilk(this,'Buffalo Milk')">
-          <img src="buffalo-milk.jpg" alt="Buffalo milk">Buffalo Milk<small>500ml · Creamy</small><span id="buffaloPrice">₹40</span>
-        </button>
-      </div>
+    <div class="sec-head">Choose your milk</div>
+    <div class="milk-opt">
+      <button class="active" id="cowBtn" onclick="selectMilk(this,'Cow Milk')">
+        <span class="milk-art"><img src="cow-milk.jpg" alt="Cow milk"></span><b>Cow Milk</b><small>500ml · Fresh</small><span class="milk-price" id="cowPrice">₹30</span>
+      </button>
+      <button id="buffaloBtn" onclick="selectMilk(this,'Buffalo Milk')">
+        <span class="milk-art"><img src="buffalo-milk.jpg" alt="Buffalo milk"></span><b>Buffalo Milk</b><small>500ml · Creamy</small><span class="milk-price" id="buffaloPrice">₹40</span>
+      </button>
     </div>
 
-    <div class="card">
-      <div class="qty-panel">
-        <div><b>Pouches per delivery</b><br><small>Roz kiti pouch pahije?</small></div>
-        <div class="big-stepper">
-          <button onclick="changeQty(-1)" aria-label="Decrease pouches">−</button>
-          <b id="qtyText">1</b>
-          <button onclick="changeQty(1)" aria-label="Increase pouches">+</button>
-        </div>
+    <div class="sec-head">Pouches per delivery</div>
+    <div class="qty-card">
+      <div class="big-stepper">
+        <button onclick="changeQty(-1)" aria-label="Decrease pouches">−</button>
+        <b id="qtyText">1</b>
+        <button onclick="changeQty(1)" aria-label="Increase pouches">+</button>
       </div>
+      <p class="qty-note" id="qtyNote"><b>500 ml</b> of Cow Milk per delivery (1 pouch)</p>
     </div>
 
-    <div class="card">
-      <h3>Delivery plan</h3>
-      <div class="plan-opt" id="planOpt">
-        <button type="button" class="active" data-plan="daily" onclick="selectPlan('daily')"><b>Daily</b><small>30 deliveries</small><div class="plan-price" id="priceDaily">₹900</div></button>
-        <button type="button" data-plan="alternate" onclick="selectPlan('alternate')"><b>Alternate</b><small>15 deliveries</small><div class="plan-price" id="priceAlternate">₹450</div></button>
-        <button type="button" data-plan="weekly" onclick="selectPlan('weekly')"><b>Weekly</b><small>4 deliveries</small><div class="plan-price" id="priceWeekly">₹120</div></button>
-      </div>
-      <select id="plan" class="visually-hidden" aria-hidden="true" tabindex="-1" onchange="calc()">
-        <option value="daily">Daily</option>
-        <option value="alternate">Alternate Day</option>
-        <option value="weekly">Weekly</option>
-      </select>
+    <div class="sec-head">Delivery plan</div>
+    <div class="plan-opt" id="planOpt">
+      <button type="button" class="active" data-plan="daily" onclick="selectPlan('daily')"><b>Daily</b><small>30 deliveries</small><span class="plan-price" id="priceDaily">₹900</span></button>
+      <button type="button" data-plan="alternate" onclick="selectPlan('alternate')"><b>Alternate day</b><small>15 deliveries</small><span class="plan-price" id="priceAlternate">₹450</span></button>
+      <button type="button" data-plan="weekly" onclick="selectPlan('weekly')"><b>Weekly</b><small>4 deliveries</small><span class="plan-price" id="priceWeekly">₹120</span></button>
     </div>
+    <select id="plan" class="visually-hidden" aria-hidden="true" tabindex="-1" onchange="calc()">
+      <option value="daily">Daily</option>
+      <option value="alternate">Alternate Day</option>
+      <option value="weekly">Weekly</option>
+    </select>
 
-    <div class="card">
-      <h3>Delivery time</h3>
-      <div class="time-opt" id="timeOpt">
-        <button type="button" onclick="selectTime(this,'06:00')">6:00 AM</button>
-        <button type="button" class="active" onclick="selectTime(this,'07:00')">7:00 AM</button>
-        <button type="button" onclick="selectTime(this,'08:00')">8:00 AM</button>
-      </div>
-      <input type="time" id="time" class="visually-hidden" aria-hidden="true" tabindex="-1" value="07:00">
+    <div class="sec-head">Delivery time</div>
+    <div class="time-opt" id="timeOpt">
+      <button type="button" class="active" onclick="selectTime(this,'06:00')">6:00 AM</button>
+      <button type="button" onclick="selectTime(this,'07:00')">7:00 AM</button>
+      <button type="button" onclick="selectTime(this,'08:00')">8:00 AM</button>
     </div>
+    <input type="time" id="time" class="visually-hidden" aria-hidden="true" tabindex="-1" value="06:00">
 
-    <div class="card">
-      <h3>Delivery details</h3>
-      <div class="address-box">
-        <b id="showName">Guest</b>
-        <p id="showAddress">Loading address...</p>
-        <button class="small-btn" onclick="useLiveLocation()">Use Live Location</button>
-        <button class="small-btn" onclick="toggleEdit()">Edit Address</button>
-        <div id="editBox" style="display:none">
-          <textarea id="addressInput" rows="3" placeholder="Enter full address" style="margin-top:12px"></textarea>
-          <button class="small-btn" style="background:#14663c;color:#fff" onclick="saveAddress()">Save Address</button>
-        </div>
+    <div class="sec-head">Delivery details</div>
+    <div class="details-card">
+      <div class="details-grid">
+        <div class="form-field"><small>Start date</small><b id="startDateText">Tomorrow</b></div>
+        <button type="button" class="form-field" onclick="toggleEdit()"><small>Address</small><b id="showAddress">Loading address...</b></button>
+      </div>
+      <p class="hint" style="margin-top:12px">For <b id="showName">Guest</b></p>
+      <button class="small-btn" onclick="useLiveLocation()">Use Live Location</button>
+      <button class="small-btn" onclick="toggleEdit()">Edit Address</button>
+      <div id="editBox" style="display:none">
+        <textarea id="addressInput" rows="3" placeholder="Enter full address" style="margin-top:12px"></textarea>
+        <button class="small-btn" style="background:#14663c;color:#fff;border-color:#14663c" onclick="saveAddress()">Save Address</button>
       </div>
     </div>
 
@@ -80,8 +75,8 @@
       <div><small>Monthly bill</small><span class="hint" id="billHint"></span></div>
       <b id="total">₹900</b>
     </div>
-    <button class="btn" id="subscribeBtn" style="margin-top:0" onclick="subscribe()">Start Subscription</button>
-    <p class="note">Save 20% + Free Delivery on monthly subscription</p>
+    <button class="btn" id="subscribeBtn" onclick="subscribe()">Start Subscription</button>
+    <p class="note">Save <b>20%</b> + <b>Free Delivery</b> on monthly subscription</p>
   </div>
 
   <div id="bottomNav"></div>
@@ -134,7 +129,7 @@ function selectMilk(btn, name){
   calc();
 }
 function changeQty(n){
-  qty = Math.max(1, qty + n);
+  qty = Math.max(1, Math.min(10, qty + n));
   document.getElementById('qtyText').innerText = qty;
   calc();
 }
@@ -160,9 +155,13 @@ function calc(){
   document.getElementById('priceAlternate').innerText = '₹' + (base * 15);
   document.getElementById('priceWeekly').innerText = '₹' + (base * 4);
   document.getElementById('total').innerText = '₹' + (base * days);
-  let planName = {daily:'Daily', alternate:'Alternate', weekly:'Weekly'}[document.getElementById('plan').value];
+  let planName = {daily:'Daily', alternate:'Alternate day', weekly:'Weekly'}[document.getElementById('plan').value];
   document.getElementById('billHint').innerText =
-    selectedMilk + ' · ' + qty + (qty > 1 ? ' pouches' : ' pouch') + ' · ' + planName;
+    selectedMilk + ' · ' + qty + (qty > 1 ? ' pouches' : ' pouch') + ' · ' + planName
+    + ' · ' + days + ' deliveries · free delivery';
+  document.getElementById('qtyNote').innerHTML =
+    '<b>' + (qty * 500) + ' ml</b> of ' + selectedMilk + ' per delivery ('
+    + qty + (qty > 1 ? ' pouches' : ' pouch') + ')';
 }
 function toggleEdit(){
   let box = document.getElementById('editBox');
@@ -245,6 +244,8 @@ async function subscribe(){
   setTimeout(() => location.href = 'my-subscription.html', 700);
 }
 
+document.getElementById('startDateText').innerText = 'Tomorrow · '
+  + new Date(Date.now() + 86400000).toLocaleDateString('en-IN', {day:'numeric', month:'short'});
 calc();
 loadPrices();
 </script>
